@@ -949,6 +949,32 @@ void FFTPlan<T>::execute(Direction direction,
 }
 
 template<typename T>
+void FFTPlan<T>::execute_inplace(Direction direction, std::complex<T>* data) const {
+    Workspace<T> workspace;
+    execute_inplace(direction, data, workspace);
+}
+
+template<typename T>
+void FFTPlan<T>::execute_inplace(Direction direction,
+                                 std::complex<T>* data,
+                                 Workspace<T>& workspace) const {
+    if (!impl_)
+        throw FFTException("FFTPlan::execute_inplace() called on a moved-from plan");
+    if (data == nullptr)
+        throw InvalidBufferException("FFT data buffer must not be null");
+
+    // The input is copied out first, into the tail of the workspace; the algorithm's
+    // own scratch occupies the head. The two regions never overlap.
+    const std::size_t n = impl_->length;
+    const std::size_t scratch_need = workspace_size();
+    if (workspace.capacity() < scratch_need + n)
+        workspace.resize(scratch_need + n);
+    std::complex<T>* input_copy = workspace.data() + scratch_need;
+    std::copy(data, data + n, input_copy);
+    execute(direction, input_copy, data, workspace.data(), scratch_need);
+}
+
+template<typename T>
 void FFTPlan<T>::execute_batch(Direction direction,
                                const std::complex<T>* in,
                                std::complex<T>* out,
