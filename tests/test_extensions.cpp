@@ -856,6 +856,62 @@ void test_stream_filter_record() {
     EXT_CHECK(sf.filter_record(std::span<const double>{}, Spectrum::EdgeMode::Reflect).empty());
 }
 
+// 12. Aligned streaming output: same samples as filter_record, delay removed, any chunking
+
+void test_stream_aligned_output() {
+    const double fs = 1000.0;
+    const std::size_t taps = 129;
+    const std::size_t n = 700;
+    std::vector<double> x(n);
+    for (std::size_t i = 0; i < n; ++i)
+        x[i] = std::sin(0.23 * static_cast<double>(i)) + 0.4 * std::cos(2.1 * static_cast<double>(i));
+
+    Spectrum::StreamFilter<double> aligned(fs, Spectrum::FilterType::LowPass, 100.0, 0.0, 20.0,
+                                           taps, 50, true);
+    Spectrum::StreamFilter<double> raw(fs, Spectrum::FilterType::LowPass, 100.0, 0.0, 20.0,
+                                       taps, 50, false);
+    EXT_CHECK(aligned.aligned() && !raw.aligned());
+    const std::size_t d = aligned.delay();
+
+    // Reference: the whole record with zero extension, aligned by construction.
+    const auto ref = aligned.filter_record(x, Spectrum::EdgeMode::Zero);
+
+    // Stream the same record in irregular chunks, including chunks of one sample.
+    const std::size_t chunks[] = {1, 7, 50, 3, 128, 1, 200, 64};
+    std::vector<double> got;
+    std::size_t pos = 0, c = 0;
+    while (pos < n) {
+        const std::size_t len = std::min(chunks[c % 8], n - pos);
+        const auto y = aligned.process(std::span<const double>(x).subspan(pos, len));
+        got.insert(got.end(), y.begin(), y.end());
+        pos += len;
+        ++c;
+    }
+    const auto rest = aligned.flush();
+    got.insert(got.end(), rest.begin(), rest.end());
+
+    EXT_CHECK(got.size() == n + d);              // N + delay() in total
+    double worst = 0.0;
+    for (std::size_t i = 0; i < n; ++i)
+        worst = std::max(worst, std::abs(got[i] - ref[i]));
+    EXT_CHECK(worst < 1e-12);
+
+    // The raw stream still yields N + taps - 1 samples.
+    std::vector<double> raw_all;
+    const auto ry = raw.process(x);
+    raw_all.insert(raw_all.end(), ry.begin(), ry.end());
+    const auto rr = raw.flush();
+    raw_all.insert(raw_all.end(), rr.begin(), rr.end());
+    EXT_CHECK(raw_all.size() == n + taps - 1);
+
+    // filter_record must not be affected by the aligned flag of the object.
+    const auto again = aligned.filter_record(x, Spectrum::EdgeMode::Zero);
+    double drift = 0.0;
+    for (std::size_t i = 0; i < n; ++i)
+        drift = std::max(drift, std::abs(again[i] - ref[i]));
+    EXT_CHECK(drift == 0.0);
+}
+
 } // namespace
 
 int main() {
@@ -870,6 +926,7 @@ int main() {
     test_frequency_axes();
     test_transition_width_guide();
     test_stream_filter_record();
+    test_stream_aligned_output();
 
     if (g_failures != 0) {
         std::cerr << g_failures << " check(s) failed\n";

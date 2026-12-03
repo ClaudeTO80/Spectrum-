@@ -396,8 +396,16 @@ What to know before using it:
   block-wise filter must truncate it. The result differs from `filter_real` on the same data
   by the truncation and window effects, which shrink as `taps` grows. For a whole record, use
   `filter_real` (FFT mask) or `filter_record` below (FIR, zero-phase output).
-- **Delay.** The output is delayed by `delay() = (taps - 1) / 2` samples relative to an ideal
-  zero-phase filter: `out[i + delay()]` corresponds to the input at `i`.
+- **Delay.** By default the output is delayed by `delay() = (taps - 1) / 2` samples relative
+  to an ideal zero-phase filter: `out[i + delay()]` corresponds to the input at `i`. The
+  stream then yields `N + taps - 1` samples in total.
+- **Aligned output.** Pass `aligned = true` as the last constructor argument and the output
+  sample `n` is the response centred on input sample `n`, so no delay has to be compensated.
+  The price is a latency of `delay()` samples: output `n` is complete only when input
+  `n + delay()` has arrived. The stream then yields `N + delay()` samples in total, and the
+  last `delay()` of them are the response tail after the last input (zero after the end). The
+  samples for the record itself equal `filter_record(x, EdgeMode::Zero)` for any chunking, which
+  the test suite checks.
 - **Output in blocks.** `process` returns only the complete blocks, so a call may return fewer
   samples than it received. `flush` ends the stream, returns the rest, and resets the filter.
 - **Not thread-safe.** One object per stream.

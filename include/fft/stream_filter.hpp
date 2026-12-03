@@ -63,6 +63,14 @@ public:
      * @param block       Input samples processed per FFT block; 0 selects @p taps.
      *                    Larger blocks amortize the transform over more samples; the FFT
      *                    length is the next power of two of block + taps - 1.
+     * @param aligned     If true, output sample n is the response centred on input sample n,
+     *                    so the output has no delay() relative to the input. This adds a
+     *                    latency of delay() samples: output n is complete only after input
+     *                    n + delay() has arrived. The stream then yields N + delay() samples
+     *                    in total after flush(), the last delay() of them being the response
+     *                    tail after the last input sample (input after the end taken as zero).
+     *                    If false (default), the output is the raw causal response, delayed
+     *                    by delay() samples, and the stream yields N + taps - 1 samples.
      * @throws InvalidSizeException on an invalid sample rate, cutoff, transition, taps or block.
      */
     StreamFilter(T sample_rate,
@@ -71,8 +79,9 @@ public:
                  T cutoff_high,
                  T transition,
                  std::size_t taps,
-                 std::size_t block = 0)
-        : taps_(taps), block_(block == 0 ? taps : block) {
+                 std::size_t block = 0,
+                 bool aligned = false)
+        : taps_(taps), block_(block == 0 ? taps : block), aligned_(aligned) {
         if (!(sample_rate > T{0}))
             throw InvalidSizeException("StreamFilter: sample rate must be positive");
         if (taps_ < 3 || taps_ % 2 == 0)
@@ -113,6 +122,9 @@ public:
     /** @brief Delay of the output with respect to an ideal zero-phase filter: (taps - 1) / 2. */
     [[nodiscard]] std::size_t delay() const noexcept { return (taps_ - 1) / 2; }
 
+    /** @brief Whether the output is aligned with the input (see the constructor). */
+    [[nodiscard]] bool aligned() const noexcept { return aligned_; }
+
     /** @brief The causal coefficients h[0] .. h[taps-1]. */
     [[nodiscard]] const std::vector<T>& impulse_response() const noexcept { return h_; }
 
@@ -126,7 +138,9 @@ public:
     [[nodiscard]] std::vector<T> process(std::span<const T> in) {
         pending_.insert(pending_.end(), in.begin(), in.end());
         total_in_ += in.size();
-        return drain();
+        std::vector<T> out = drain();
+        skip_leading(out);
+        return out;
     }
 
     /**
@@ -140,6 +154,7 @@ public:
         pending_.resize(blocks * block_, T{0});
         std::vector<T> out = drain();
         out.resize(target - before);
+        skip_leading(out);
         reset();
         return out;
     }
@@ -150,6 +165,7 @@ public:
         tail_.assign(taps_ - 1, T{0});
         total_in_ = 0;
         produced_ = 0;
+        skip_ = aligned_ ? delay() : 0;
     }
 
     /**
@@ -180,10 +196,15 @@ public:
             ext[j] = s < 0 ? T{0} : in[static_cast<std::size_t>(s)];
         }
 
+        // Use the raw causal response: the offset below does the alignment.
+        const bool saved_aligned = aligned_;
+        aligned_ = false;
         reset();
         std::vector<T> y = process(ext);
         const std::vector<T> rest = flush();    // flush() also resets the stream
         y.insert(y.end(), rest.begin(), rest.end());
+        aligned_ = saved_aligned;
+        reset();
 
         std::vector<T> out(n);
         const std::size_t offset = delay() + pad;
@@ -221,6 +242,13 @@ private:
             const std::size_t idx = static_cast<std::size_t>(((lag % g) + g) % g);
             h_[k] = w * zero_phase[idx];
         }
+    }
+
+    /// Removes the leading outputs that the aligned mode does not return.
+    void skip_leading(std::vector<T>& out) {
+        const std::size_t k = std::min(skip_, out.size());
+        out.erase(out.begin(), out.begin() + static_cast<std::ptrdiff_t>(k));
+        skip_ -= k;
     }
 
     /// Processes every complete block of pending_, appending the outputs in order.
@@ -270,6 +298,8 @@ private:
     std::vector<T> tail_;
     std::size_t total_in_ = 0;
     std::size_t produced_ = 0;
+    bool aligned_ = false;
+    std::size_t skip_ = 0;   ///< Raw outputs still to be discarded (aligned mode only).
 };
 
 } // namespace Spectrum
