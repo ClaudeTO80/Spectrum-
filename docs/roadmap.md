@@ -112,7 +112,12 @@ Status as of 0.1.0.
       it depends on the mask's transition: 8.2% at 40 Hz, 6.3% at 100 Hz, 0.4% at 200 Hz. The
       ringing is set by how sharp the mask edge is, not by the window.
     - Done: `FilterPlan::execute_batch(in, out, count, ws)`: `count` consecutive records with one
-      workspace, bit-identical to per-record `execute`. Sequential; a threaded overload is not added.
+      workspace, bit-identical to per-record `execute`. Sequential on this branch; the threaded
+      1D overload is on `feature/filter-batch-threaded`.
+    - Done: `FilterPlan2D::execute_batch` (sequential and threaded overloads), same design as the 1D
+      one, for `count` planes of rows x cols. Measured on this 2-core VM (256 x 256, 64 planes,
+      low-pass, double, best of 5): 59.1 ms sequential, 30.8 ms with 2 threads (1.92x), 31.5 ms
+      with 4 threads. The threaded result equals the sequential one.
     - Not done: a window for `filter_real` itself (its mask is applied to the periodic record,
       not to a truncated kernel), and the Kaiser design for `filter_real` (see the leakage above).
 11. Documentation and repository status: **done**, except the repository metadata.

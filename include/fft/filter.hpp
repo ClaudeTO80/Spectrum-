@@ -47,10 +47,12 @@
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
+#include <exception>
 #include <limits>
 #include <numbers>
 #include <span>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "exceptions.hpp"
@@ -550,6 +552,104 @@ public:
     [[nodiscard]] Workspace<T> make_workspace() const {
         const bool padded = pad_r_ != 0 || pad_c_ != 0;
         return Workspace<T>(workspace_size(), plan_.spectrum_size(), padded ? padded_rows() * padded_cols() : 0);
+    }
+
+    /**
+     * @brief Filters @p count consecutive planes with one workspace.
+     *
+     * Plane p occupies samples [p * rows() * cols(), (p + 1) * rows() * cols()) of both
+     * spans. The planes are processed in order on the calling thread, so the call
+     * performs no heap allocation once @p ws is large enough (see make_workspace()).
+     *
+     * @param in    count * rows() * cols() samples; must not overlap @p out.
+     * @param out   count * rows() * cols() samples.
+     * @param count Number of planes; zero does nothing.
+     * @param ws    Workspace, reused for every plane.
+     * @throws InvalidSizeException if a span does not hold count * rows() * cols() samples.
+     */
+    void execute_batch(std::span<const T> in, std::span<T> out, std::size_t count,
+                       Workspace<T>& ws) const {
+        const std::size_t plane = rows_ * cols_;
+        if (count != 0 && plane > std::numeric_limits<std::size_t>::max() / count)
+            throw InvalidSizeException("FilterPlan2D::execute_batch: count * rows * cols overflows");
+        const std::size_t total = count * plane;
+        if (in.size() != total || out.size() != total)
+            throw InvalidSizeException("FilterPlan2D::execute_batch: spans must hold count * rows * cols samples");
+        for (std::size_t p = 0; p < count; ++p)
+            execute(in.subspan(p * plane, plane), out.subspan(p * plane, plane), ws);
+    }
+
+    /**
+     * @brief Filters @p count consecutive planes on several threads.
+     *
+     * The planes are split into contiguous blocks, one per thread. The plan is immutable,
+     * so the threads share it without locking; each thread makes its own workspace with
+     * make_workspace(). The result is identical to the sequential overload.
+     *
+     * @param in      count * rows() * cols() samples; must not overlap @p out.
+     * @param out     count * rows() * cols() samples.
+     * @param count   Number of planes; zero does nothing.
+     * @param threads Number of threads. Zero uses std::thread::hardware_concurrency(),
+     *                or 1 if that is unknown. Values above @p count are reduced to @p count.
+     * @throws InvalidSizeException as the sequential overload. If a worker throws, the
+     *         first exception is rethrown after all threads have finished.
+     */
+    void execute_batch(std::span<const T> in, std::span<T> out, std::size_t count,
+                       unsigned threads) const {
+        const std::size_t plane = rows_ * cols_;
+        if (count != 0 && plane > std::numeric_limits<std::size_t>::max() / count)
+            throw InvalidSizeException("FilterPlan2D::execute_batch: count * rows * cols overflows");
+        const std::size_t total = count * plane;
+        if (in.size() != total || out.size() != total)
+            throw InvalidSizeException("FilterPlan2D::execute_batch: spans must hold count * rows * cols samples");
+        if (count == 0)
+            return;
+
+        if (threads == 0) {
+            threads = std::thread::hardware_concurrency();
+            if (threads == 0)
+                threads = 1;
+        }
+        if (threads > count)
+            threads = static_cast<unsigned>(count);
+        if (threads == 1) {
+            Workspace<T> ws = make_workspace();
+            execute_batch(in, out, count, ws);
+            return;
+        }
+
+        std::vector<std::exception_ptr> errors(threads);
+        auto run_block = [&](unsigned t) {
+            const std::size_t begin = count * t / threads;
+            const std::size_t end = count * (t + 1) / threads;
+            try {
+                Workspace<T> ws = make_workspace();
+                execute_batch(in.subspan(begin * plane, (end - begin) * plane),
+                              out.subspan(begin * plane, (end - begin) * plane),
+                              end - begin, ws);
+            } catch (...) {
+                errors[t] = std::current_exception();
+            }
+        };
+
+        std::vector<std::thread> workers;
+        workers.reserve(threads - 1);
+        try {
+            for (unsigned t = 1; t < threads; ++t)
+                workers.emplace_back(run_block, t);
+        } catch (...) {
+            // Thread creation failed: finish the blocks that did start, then report.
+            run_block(0);
+            for (auto& w : workers)
+                w.join();
+            throw;
+        }
+        run_block(0);
+        for (auto& w : workers)
+            w.join();
+        for (const auto& e : errors)
+            if (e)
+                std::rethrow_exception(e);
     }
 
     /**
