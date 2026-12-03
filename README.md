@@ -271,9 +271,42 @@ ctest --test-dir build -C Release --output-on-failure
 cmake --install build --prefix install
 ```
 
-The test suite also includes stress tests with large inputs (up to 2^20 points in 1D,
-1024x1024 in 2D and 128^3 in 3D). They are built by default and take about 12 seconds in
-a Release build; to skip them, configure with `-DFFT_BUILD_STRESS_TESTS=OFF`.
+### Tests
+
+The test suite has four executables:
+
+- `fft_core_tests`: correctness against reference DFTs for every algorithm, in 1D, 2D and
+  3D, in both precisions. It covers normalization, Parseval, batch execution, the real
+  transforms, real-valued input (Hermitian spectrum, real inverse), the filters, and
+  argument validation.
+- `fft_image_tests`: PNG round trip through stb, and a low-pass filter applied to a noisy
+  image (checks a PSNR gain of at least 6 dB).
+- `fft_stress_tests`: large inputs (up to 2^20 points in 1D, 1024x1024 in 2D, 128^3 in 3D),
+  with error metrics and timings. Built by default; configure with
+  `-DFFT_BUILD_STRESS_TESTS=OFF` to skip it.
+- `fft_filter_stress_tests`: low-pass filters on large 1D signals (up to 2^22 samples) and
+  2D images (2048x1536). Built with the stress tests.
+
+The stress tests take about 21 seconds in a Release build on the development machine.
+
+### Continuous integration
+
+The workflow in `.github/workflows/ci.yml` runs on every push and pull request:
+
+- `build`: GCC and Clang on Linux, MSVC on Windows.
+- `mingw`: MinGW-w64 GCC under MSYS2, on Windows.
+- `sanitizers`: GCC and Clang with AddressSanitizer and UBSan, static library only.
+- `static-analysis`: clang-tidy. The bugprone and performance checks block the job; the
+  clang-analyzer and misc checks are advisory.
+- `coverage`: gcovr report, uploaded to Codecov.
+
+To run the sanitizer build locally:
+
+```bash
+cmake -S . -B build-asan -DCMAKE_BUILD_TYPE=Debug -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-sanitize-recover=undefined -O1" -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined" -DFFT_BUILD_SHARED=OFF -DFFT_BUILD_EXAMPLES=OFF
+cmake --build build-asan --parallel
+ctest --test-dir build-asan --output-on-failure
+```
 
 To build the timing tool used for performance work:
 
@@ -299,6 +332,7 @@ The exported target names are `FFT::FFTStatic` and `FFT::FFTShared`.
 
 - [Architecture](docs/architecture.md)
 - [Roadmap](docs/roadmap.md)
+- [Open tasks](todo.md)
 
 ## License
 
