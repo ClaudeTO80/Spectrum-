@@ -914,6 +914,147 @@ void test_stream_aligned_output() {
 
 } // namespace
 
+// ---------------------------------------------------------------------------
+// 12. Kaiser window, design by attenuation, and batch filtering
+// ---------------------------------------------------------------------------
+
+namespace {
+
+/// Gain in dB of a real filter at frequency f, by direct evaluation of the transform.
+double gain_db(const std::vector<double>& h, double f, double fs) {
+    double re = 0.0;
+    double im = 0.0;
+    for (std::size_t k = 0; k < h.size(); ++k) {
+        const double ph = -2.0 * std::numbers::pi * f * static_cast<double>(k) / fs;
+        re += h[k] * std::cos(ph);
+        im += h[k] * std::sin(ph);
+    }
+    return 20.0 * std::log10(std::sqrt(re * re + im * im) + 1e-300);
+}
+
+/// Modified Bessel I0 by its series, written here independently of the library.
+double ref_i0(double x) {
+    double term = 1.0;
+    double sum = 1.0;
+    for (int k = 1; k < 500; ++k) {
+        term *= (x * x / 4.0) / (static_cast<double>(k) * static_cast<double>(k));
+        sum += term;
+    }
+    return sum;
+}
+
+} // namespace
+
+void test_kaiser_and_batch() {
+    constexpr double fs = 1000.0;
+    using SF = Spectrum::StreamFilter<double>;
+
+    // Kaiser's empirical formula for beta, against values computed from it.
+    EXT_CHECK(std::abs(SF::kaiser_beta(40.0) - 3.3953) < 1e-3);
+    EXT_CHECK(std::abs(SF::kaiser_beta(60.0) - 5.6533) < 1e-3);
+    EXT_CHECK(std::abs(SF::kaiser_beta(100.0) - 10.0613) < 1e-3);
+    EXT_CHECK(SF::kaiser_beta(20.0) == 0.0);
+
+    // Length from attenuation and transition: odd, at least 3, longer for a narrower band.
+    const std::size_t taps60 = SF::kaiser_taps(60.0, 40.0, fs);
+    EXT_CHECK(taps60 == 91);
+    EXT_CHECK(SF::kaiser_taps(60.0, 20.0, fs) > taps60);
+    EXT_CHECK(SF::kaiser_taps(1.0, 400.0, fs) >= 3 && SF::kaiser_taps(1.0, 400.0, fs) % 2 == 1);
+
+    // Coefficients: with a brick mask, the response is the ideal low-pass times the Kaiser
+    // window. The mask is sampled on a grid, which leaves errors of about 1e-3 at the centre,
+    // so the tolerance is loose. The response is exactly symmetric (linear phase).
+    {
+        constexpr std::size_t taps = 91;
+        const double beta = 5.653;
+        SF sf(fs, Spectrum::FilterType::LowPass, 100.0, 0.0, 0.0, taps, 0, false,
+              Spectrum::FirWindow::Kaiser, beta);
+        const auto& h = sf.impulse_response();
+        const double fc = 100.0 / fs;
+        const double centre = static_cast<double>(taps - 1) / 2.0;
+        std::vector<double> ref(taps);
+        for (std::size_t k = 0; k < taps; ++k) {
+            const double t = 2.0 * static_cast<double>(k) / static_cast<double>(taps - 1) - 1.0;
+            const double w = ref_i0(beta * std::sqrt(std::max(0.0, 1.0 - t * t))) / ref_i0(beta);
+            const double x = 2.0 * fc * (static_cast<double>(k) - centre);
+            const double sinc = std::abs(x) < 1e-12 ? 1.0 : std::sin(std::numbers::pi * x) / (std::numbers::pi * x);
+            ref[k] = 2.0 * fc * sinc * w;
+        }
+        EXT_CHECK(max_abs_diff(h, ref) < 5e-4);
+        double asym = 0.0;
+        for (std::size_t k = 0; k < taps; ++k)
+            asym = std::max(asym, std::abs(h[k] - h[taps - 1 - k]));
+        EXT_CHECK(asym < 1e-12);
+    }
+
+    // The default window is Hann: naming it explicitly gives the same coefficients.
+    {
+        SF a(fs, Spectrum::FilterType::LowPass, 100.0, 0.0, 40.0, 255);
+        SF b(fs, Spectrum::FilterType::LowPass, 100.0, 0.0, 40.0, 255, 0, false,
+             Spectrum::FirWindow::Hann, 0.0);
+        EXT_CHECK(a.window() == Spectrum::FirWindow::Hann);
+        EXT_CHECK(max_abs_diff(a.impulse_response(), b.impulse_response()) == 0.0);
+    }
+
+    // Design by attenuation: beyond the mask's stop edge (cutoff + transition = 140 Hz) the
+    // requested attenuation is reached. Measured margins are 25 dB or more, so the formula
+    // is conservative for this mask; the check is one-sided on purpose.
+    for (const double a_db : {40.0, 60.0, 80.0}) {
+        const std::size_t taps = SF::kaiser_taps(a_db, 40.0, fs);
+        SF sf(fs, Spectrum::FilterType::LowPass, 100.0, 0.0, 40.0, taps, 0, false,
+              Spectrum::FirWindow::Kaiser, SF::kaiser_beta(a_db));
+        double worst = -1e9;
+        for (double f = 140.0; f <= 500.0; f += 0.5)
+            worst = std::max(worst, gain_db(sf.impulse_response(), f, fs));
+        EXT_CHECK(worst < -a_db);
+    }
+
+    // Invalid window parameters are rejected.
+    const auto rejects = [](auto make) {
+        try {
+            make();
+        } catch (const Spectrum::InvalidSizeException&) {
+            return true;
+        }
+        return false;
+    };
+    EXT_CHECK(rejects([&] { SF s(fs, Spectrum::FilterType::LowPass, 100.0, 0.0, 0.0, 91, 0, false,
+                                 Spectrum::FirWindow::Kaiser, -1.0); }));
+    EXT_CHECK(rejects([&] { SF s(fs, Spectrum::FilterType::LowPass, 100.0, 0.0, 0.0, 91, 0, false,
+                                 Spectrum::FirWindow::Kaiser, 60.0); }));
+    EXT_CHECK(rejects([&] { static_cast<void>(SF::kaiser_beta(0.0)); }));
+    EXT_CHECK(rejects([&] { static_cast<void>(SF::kaiser_beta(121.0)); }));
+    EXT_CHECK(rejects([&] { static_cast<void>(SF::kaiser_taps(60.0, 0.0, fs)); }));
+
+    // Batch: each record equals the single-record call, bit for bit, and bad sizes are rejected.
+    {
+        constexpr std::size_t n = 500;
+        constexpr std::size_t count = 5;
+        Spectrum::FilterPlan<double> plan(n, fs, Spectrum::FilterType::LowPass, 100.0, 0.0, 40.0,
+                                          Spectrum::EdgeMode::Reflect);
+        const auto x = real_input(n * count, 3u);
+        auto ws = plan.make_workspace();
+        std::vector<double> out(n * count);
+        plan.execute_batch(std::span<const double>(x), std::span<double>(out), count, ws);
+        bool identical = true;
+        for (std::size_t r = 0; r < count; ++r) {
+            const auto one = plan.execute(std::span<const double>(x.data() + r * n, n));
+            for (std::size_t i = 0; i < n; ++i)
+                identical = identical && (one[i] == out[r * n + i]);
+        }
+        EXT_CHECK(identical);
+
+        plan.execute_batch(std::span<const double>{}, std::span<double>{}, 0, ws); // no records: no work
+        EXT_CHECK(rejects([&] {
+            std::vector<double> bad(n * count - 1);
+            plan.execute_batch(std::span<const double>(x), std::span<double>(bad), count, ws);
+        }));
+        EXT_CHECK(rejects([&] {
+            plan.execute_batch(std::span<const double>(x.data(), n), std::span<double>(out), count, ws);
+        }));
+    }
+}
+
 int main() {
     test_inplace_1d();
     test_real_nd();
@@ -927,6 +1068,7 @@ int main() {
     test_transition_width_guide();
     test_stream_filter_record();
     test_stream_aligned_output();
+    test_kaiser_and_batch();
 
     if (g_failures != 0) {
         std::cerr << g_failures << " check(s) failed\n";

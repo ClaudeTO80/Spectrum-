@@ -92,9 +92,25 @@ Status as of 0.1.0.
     - Done: cutoff tolerance. A cutoff equal to a bin frequency kept or dropped the bin
       depending on rounding (76 of 3899 double, 116 of 3899 float cases). Now the masks
       use a tolerance of 16 eps fs/2, and the four masks remain exact complements.
-    - Not done: window choice (only Hann) and a Kaiser or design by specification of the
-      stop-band attenuation. Leakage inside the band of `filter_real` from non-integer cycles
-      is not reduced by padding; a window would be needed there too.
+    - Done: window choice for `StreamFilter`. `FirWindow::Kaiser` with `beta`, and
+      `StreamFilter::kaiser_beta(A)` / `kaiser_taps(A, transition, fs)` for a stop-band
+      attenuation `A` (Kaiser's formulas). The coefficients match sinc times the Kaiser window
+      to about 5e-4 (grid sampling of the mask). The formula is conservative for the raised-cosine
+      masks: beyond cutoff + transition, the measured attenuation is 25 dB or more above the target
+      (fs 1000, cutoff 100, transition 40: -66, -91, -118 dB for 40, 60, 80 dB).
+    - Measured, not adopted: a shorter edge padding. For `filter_real` with `EdgeMode::Reflect`
+      the edge error (N = 1000, tone 47.3 Hz) does not fall with the pad length P: low-pass 100 Hz
+      gives 0.27 to 0.32 for P from 8 to 500 (0.317 at N/2), and band-pass 40-55 Hz gives 0.6 to 0.9
+      for every P. The leakage at the band edges, not the record edge, dominates the band-pass
+      case, so the pad cannot follow the kernel length for brick masks. Keep N/2.
+    - Measured, not adopted: the window as a fix for the step ringing. The overshoot on a unit
+      step with the StreamFilter is 8.2% for Hann and 8.2% for Kaiser (beta 10) at 255 taps, and
+      it depends on the mask's transition: 8.2% at 40 Hz, 6.3% at 100 Hz, 0.4% at 200 Hz. The
+      ringing is set by how sharp the mask edge is, not by the window.
+    - Done: `FilterPlan::execute_batch(in, out, count, ws)`: `count` consecutive records with one
+      workspace, bit-identical to per-record `execute`. Sequential; a threaded overload is not added.
+    - Not done: a window for `filter_real` itself (its mask is applied to the periodic record,
+      not to a truncated kernel), and the Kaiser design for `filter_real` (see the leakage above).
 11. Documentation and repository status: **done**, except the repository metadata.
     - Examples added: `filter_edges` (non-periodic signal with each edge mode, and plan
       reuse) and `stream_filter` (chunked input, delay compensation). Both built with

@@ -369,14 +369,17 @@ is unchanged within noise. The workspace overload of `execute()` performs no hea
 once the workspace is sized (`make_workspace()` does this): the transform scratch, the spectrum
 and, with padding, the padded record all live in the `Workspace`. The one-argument
 `execute(span)` allocates the workspace and the output on each call.
+`FilterPlan` also has `execute_batch(in, out, count, ws)` for `count` consecutive records of
+`size()` samples each. It reuses one workspace, runs the records in order on the calling thread,
+and gives the same bits as calling `execute` on each record.
 `FilterPlan2D` has the same interface for planes.
 
 ### Streaming filter
 
 `filter_real` needs the whole record. For a signal that arrives in blocks, `StreamFilter`
 applies a causal FIR filter by overlap-add. The filter is designed from the same mask (with
-its transition band), sampled on a fine grid, windowed with a Hann window and delayed so
-that it is causal:
+its transition band), sampled on a fine grid, windowed and delayed so that it is causal.
+The window is Hann by default; `FirWindow::Kaiser` with a shape parameter `beta` is the other choice:
 
 ```cpp
 Spectrum::StreamFilter<double> sf(fs, Spectrum::FilterType::LowPass, 100.0, 0.0, 0.0,
@@ -391,6 +394,28 @@ out.insert(out.end(), rest.begin(), rest.end());
 ```
 
 What to know before using it:
+
+Designing by attenuation: `StreamFilter::kaiser_beta(A)` and `StreamFilter::kaiser_taps(A,
+transition, fs)` give the Kaiser parameters for a stop-band attenuation `A` in dB (Kaiser's
+empirical formulas), so the filter can be sized from a specification instead of by trial:
+
+```cpp
+const double A = 60.0, tr = 40.0;                  // dB, transition width in Hz
+const std::size_t taps = Spectrum::StreamFilter<double>::kaiser_taps(A, tr, fs);   // 91
+const double beta = Spectrum::StreamFilter<double>::kaiser_beta(A);                // 5.653
+Spectrum::StreamFilter<double> sf(fs, Spectrum::FilterType::LowPass, 100.0, 0.0, tr,
+                                  taps, 0, false, Spectrum::FirWindow::Kaiser, beta);
+```
+
+Measured with these settings (fs = 1000 Hz, low-pass at 100 Hz, transition 40 Hz): the
+attenuation beyond 140 Hz is -66 dB for `A = 40`, -91 dB for `A = 60` and -118 dB for `A = 80`,
+so the formula is conservative for this mask. The target is reached only past the
+mask's stop edge plus the window's own spread: for `A = 60` the attenuation is -50 dB at 130 Hz,
+-72 dB at 135 Hz and below -90 dB from 140 Hz on, so the stop band should start at about
+cutoff + transition + 20 Hz in this example. The window does not reduce the step ringing: with
+the same number of taps, the overshoot on a unit step is 8.2% for Hann and 8.2% for Kaiser
+(beta 10, 255 taps), and it depends on the mask's transition width: 8.2% at 40 Hz, 6.3% at
+100 Hz, 0.4% at 200 Hz.
 
 - **It is not `filter_real`.** A brick-wall mask has an infinitely long impulse response, so a
   block-wise filter must truncate it. The result differs from `filter_real` on the same data

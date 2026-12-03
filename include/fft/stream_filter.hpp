@@ -7,8 +7,9 @@
  *
  * The filter is designed from the same spectral mask as filter_real(): the mask
  * (with its optional transition band) is sampled on a grid, transformed to a
- * zero-phase impulse response, truncated to `taps` samples with a Hann window, and
- * delayed by (taps - 1) / 2 samples so that it is causal.
+ * zero-phase impulse response, truncated to `taps` samples with a window (Hann by
+ * default, or Kaiser with a shape parameter beta), and delayed by (taps - 1) / 2
+ * samples so that it is causal.
  *
  * Why an FIR and not the periodic filter of filter_real(): a brick-wall mask has an
  * impulse response of infinite length, so it cannot be applied to a stream
@@ -27,9 +28,12 @@
 #include <complex>
 #include <concepts>
 #include <cstddef>
+#include <cstdint>
+#include <limits>
 #include <memory>
 #include <numbers>
 #include <span>
+#include <string>
 #include <vector>
 
 #include "exceptions.hpp"
@@ -39,6 +43,43 @@
 #include "workspace.hpp"
 
 namespace Spectrum {
+
+/**
+ * @brief Window applied to the truncated impulse response of StreamFilter.
+ *
+ * Hann has a first sidelobe near -31 dB and the main lobe is wide. Kaiser with shape
+ * parameter beta trades main-lobe width against sidelobe level: a larger beta gives
+ * lower stop-band ripple and a wider transition band. beta = 0 is the rectangular window.
+ */
+enum class FirWindow : std::uint8_t {
+    Hann,   ///< Raised cosine, the default.
+    Kaiser  ///< Kaiser window, shape parameter beta (see StreamFilter::kaiser_beta()).
+};
+
+namespace detail {
+
+/**
+ * @brief Modified Bessel function of the first kind, order zero, by its power series.
+ *
+ * The terms are all positive, so the sum has no cancellation; the loop stops when a term
+ * no longer changes the sum. Used only for the Kaiser window, with beta up to 50.
+ */
+template<std::floating_point T>
+[[nodiscard]] T bessel_i0(T x) noexcept {
+    const T q = x * x / T{4};
+    T term = T{1};
+    T sum = T{1};
+    for (int k = 1; k < 1000; ++k) {
+        const auto kk = static_cast<T>(k);
+        term *= q / (kk * kk);
+        sum += term;
+        if (term <= sum * std::numeric_limits<T>::epsilon())
+            break;
+    }
+    return sum;
+}
+
+} // namespace detail
 
 /**
  * @brief Causal FIR filter with overlap-add block processing.
@@ -71,7 +112,12 @@ public:
      *                    tail after the last input sample (input after the end taken as zero).
      *                    If false (default), the output is the raw causal response, delayed
      *                    by delay() samples, and the stream yields N + taps - 1 samples.
-     * @throws InvalidSizeException on an invalid sample rate, cutoff, transition, taps or block.
+     * @param window      Window of the truncated impulse response (see FirWindow).
+     * @param kaiser_beta Kaiser shape parameter; finite, in [0, 50]. Used only with
+     *                    FirWindow::Kaiser. Use kaiser_beta() to derive it from a
+     *                    stop-band attenuation.
+     * @throws InvalidSizeException on an invalid sample rate, cutoff, transition, taps,
+     *         block or beta.
      */
     StreamFilter(T sample_rate,
                  FilterType type,
@@ -80,8 +126,11 @@ public:
                  T transition,
                  std::size_t taps,
                  std::size_t block = 0,
-                 bool aligned = false)
-        : taps_(taps), block_(block == 0 ? taps : block), aligned_(aligned) {
+                 bool aligned = false,
+                 FirWindow window = FirWindow::Hann,
+                 T kaiser_beta = T{0})
+        : taps_(taps), block_(block == 0 ? taps : block), aligned_(aligned), window_(window),
+          beta_(kaiser_beta) {
         if (!(sample_rate > T{0}))
             throw InvalidSizeException("StreamFilter: sample rate must be positive");
         if (taps_ < 3 || taps_ % 2 == 0)
@@ -90,6 +139,8 @@ public:
             throw InvalidSizeException("StreamFilter: block must be greater than zero");
         detail::validate_mask("StreamFilter", type, sample_rate / T{2}, "fs/2", cutoff_low, cutoff_high);
         detail::validate_transition("StreamFilter", transition);
+        if (window_ == FirWindow::Kaiser && !(beta_ >= T{0} && beta_ <= T{50}))
+            throw InvalidSizeException("StreamFilter: Kaiser beta must be finite and in [0, 50]");
 
         design(sample_rate, type, cutoff_low, cutoff_high, transition);
 
@@ -127,6 +178,53 @@ public:
 
     /** @brief The causal coefficients h[0] .. h[taps-1]. */
     [[nodiscard]] const std::vector<T>& impulse_response() const noexcept { return h_; }
+
+    /** @brief The window used for the coefficients. */
+    [[nodiscard]] FirWindow window() const noexcept { return window_; }
+
+    /**
+     * @brief Kaiser shape parameter for a stop-band attenuation (Kaiser's empirical formula).
+     *
+     * @param attenuation_db Required stop-band attenuation in dB, positive.
+     * @return beta: 0 for attenuation up to 21 dB, 0.5842 (A-21)^0.4 + 0.07886 (A-21) for
+     *         21 to 50 dB, and 0.1102 (A-8.7) above 50 dB.
+     * @throws InvalidSizeException if the attenuation is not finite and positive, or is
+     *         above the range that beta <= 50 can reach (about 120 dB).
+     */
+    [[nodiscard]] static T kaiser_beta(T attenuation_db) {
+        if (!(attenuation_db > T{0} && attenuation_db <= T{120}))
+            throw InvalidSizeException("StreamFilter::kaiser_beta: attenuation must be in (0, 120] dB");
+        const T a = attenuation_db;
+        if (a > T{50})
+            return T{0.1102} * (a - T{8.7});
+        if (a >= T{21})
+            return T{0.5842} * std::pow(a - T{21}, T{0.4}) + T{0.07886} * (a - T{21});
+        return T{0};
+    }
+
+    /**
+     * @brief Number of taps (odd) for a Kaiser-windowed filter with a given attenuation
+     *        and transition width (Kaiser's empirical formula).
+     *
+     * @param attenuation_db Required stop-band attenuation in dB, positive.
+     * @param transition     Transition width of the mask, in the unit of the cutoffs, > 0.
+     * @param sample_rate    Sampling frequency in the same unit, positive.
+     * @return The smallest odd length, at least 3, that the formula gives. The formula is an
+     *         estimate: the measured attenuation is checked in the tests, not guaranteed.
+     * @throws InvalidSizeException on a non-positive or non-finite argument.
+     */
+    [[nodiscard]] static std::size_t kaiser_taps(T attenuation_db, T transition, T sample_rate) {
+        if (!(transition > T{0}) || !(sample_rate > T{0}))
+            throw InvalidSizeException("StreamFilter::kaiser_taps: transition and sample rate must be positive");
+        // Normalised transition width in cycles per sample.
+        const T df = transition / sample_rate;
+        const T raw = (attenuation_db - T{7.95}) / (T{14.36} * df);
+        auto n = static_cast<std::size_t>(std::max(T{0}, std::ceil(raw)));
+        n = std::max<std::size_t>(n, 2);
+        if (n % 2 == 0)
+            ++n;
+        return n; // odd by construction
+    }
 
     /**
      * @brief Feeds input samples and returns the output samples that are complete.
@@ -214,6 +312,19 @@ public:
     }
 
 private:
+    /// Window value at tap k, for the causal filter of taps_ coefficients.
+    [[nodiscard]] T window_value(std::size_t k) const {
+        if (window_ == FirWindow::Kaiser) {
+            // Standard Kaiser window: 1 at the centre, I0(0)/I0(beta) = 1/I0(beta) at the ends.
+            const T t = T{2} * static_cast<T>(k) / static_cast<T>(taps_ - 1) - T{1};
+            return detail::bessel_i0(beta_ * std::sqrt(std::max(T{0}, T{1} - t * t))) /
+                   detail::bessel_i0(beta_);
+        }
+        // Hann window, with no zero at the ends so that taps = 3 keeps a non-zero centre.
+        return T{0.5} - T{0.5} * std::cos(T{2} * std::numbers::pi_v<T> *
+                                          static_cast<T>(k + 1) / static_cast<T>(taps_ + 1));
+    }
+
     /// Designs the causal taps from the mask, sampled on a grid much finer than the taps.
     void design(T sample_rate, FilterType type, T cutoff_low, T cutoff_high, T transition) {
         std::size_t grid = 1;
@@ -233,9 +344,7 @@ private:
         const std::size_t delay = (taps_ - 1) / 2;
         h_.resize(taps_);
         for (std::size_t k = 0; k < taps_; ++k) {
-            // Hann window, with no zero at the ends so that taps = 3 keeps a non-zero centre.
-            const T w = T{0.5} - T{0.5} * std::cos(T{2} * std::numbers::pi_v<T> *
-                                                   static_cast<T>(k + 1) / static_cast<T>(taps_ + 1));
+            const T w = window_value(k);
             // Zero-phase response at lag k - delay, wrapped onto the periodic grid.
             const std::ptrdiff_t lag = static_cast<std::ptrdiff_t>(k) - static_cast<std::ptrdiff_t>(delay);
             const auto g = static_cast<std::ptrdiff_t>(grid);
@@ -299,6 +408,8 @@ private:
     std::size_t total_in_ = 0;
     std::size_t produced_ = 0;
     bool aligned_ = false;
+    FirWindow window_ = FirWindow::Hann;
+    T beta_ = T{0};
     std::size_t skip_ = 0;   ///< Raw outputs still to be discarded (aligned mode only).
 };
 
