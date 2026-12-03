@@ -6,6 +6,14 @@ target_link_libraries(fft_core_tests PRIVATE
 fft_enable_warnings(fft_core_tests)
 add_test(NAME fft_core_tests COMMAND fft_core_tests)
 
+add_executable(fft_extension_tests test_extensions.cpp)
+target_link_libraries(fft_extension_tests PRIVATE
+    $<$<BOOL:${FFT_BUILD_STATIC}>:FFTStatic>
+    $<$<NOT:$<BOOL:${FFT_BUILD_STATIC}>>:FFTShared>
+)
+fft_enable_warnings(fft_extension_tests)
+add_test(NAME fft_extension_tests COMMAND fft_extension_tests)
+
 # stb is third-party code: included as a system header, so its warnings stay out
 # of the project's warning set.
 add_executable(fft_image_tests test_image.cpp)

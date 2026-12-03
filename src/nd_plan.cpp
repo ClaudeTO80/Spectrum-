@@ -21,15 +21,9 @@
 #include "fft/exceptions.hpp"
 #include "fft/fft_plan.hpp"
 #include "fft_internal.hpp"
+#include "nd_internal.hpp"
 
 namespace Spectrum {
-
-/**
- * @brief Number of adjacent lines transformed together along a strided axis.
- *
- * Eight complex values fill one 128-byte run, two cache lines on common hardware.
- */
-inline constexpr std::size_t kLineBlock = 8;
 
 /**
  * @brief Internal state of FFTPlanND. Member order matches the constructor.
@@ -39,23 +33,23 @@ struct FFTPlanND<T, Rank>::Impl {
     Shape<Rank> shape;                     ///< Extents of the grid.
     Normalization normalization;           ///< Scaling convention.
     std::size_t total;                     ///< Number of elements.
-    std::size_t max_extent;                ///< Longest extent, the line buffer length.
-    std::size_t max_axis_workspace;        ///< Largest workspace_size() over the axis plans.
-    std::vector<FFTPlan<T>> axis_plans;    ///< One unscaled plan per axis.
+    std::vector<std::size_t> dims;         ///< Extents as a vector, for the axis helper.
+    detail::AxisTransforms<T> axes;        ///< One unscaled plan per axis.
+
+    static std::vector<std::size_t> extents(const Shape<Rank>& s) {
+        std::vector<std::size_t> e;
+        e.reserve(Rank);
+        for (std::size_t a = 0; a < Rank; ++a)
+            e.push_back(s.extent(a));
+        return e;
+    }
 
     Impl(Shape<Rank> s, Normalization norm)
         : shape(s),
           normalization(norm),
           total(s.element_count()),
-          max_extent(0),
-          max_axis_workspace(0) {
-        axis_plans.reserve(Rank);
-        for (std::size_t a = 0; a < Rank; ++a) {
-            axis_plans.emplace_back(shape.extent(a), Normalization::None);
-            max_extent = std::max(max_extent, shape.extent(a));
-            max_axis_workspace = std::max(max_axis_workspace, axis_plans.back().workspace_size());
-        }
-    }
+          dims(extents(s)),
+          axes(dims) {}
 };
 
 template<typename T, std::size_t Rank>
@@ -100,7 +94,7 @@ template<typename T, std::size_t Rank>
 std::size_t FFTPlanND<T, Rank>::workspace_size() const noexcept {
     if (!impl_)
         return 0;
-    return 2 * kLineBlock * impl_->max_extent + impl_->max_axis_workspace;
+    return impl_->axes.scratch_size();
 }
 
 template<typename T, std::size_t Rank>
@@ -146,45 +140,8 @@ void FFTPlanND<T, Rank>::execute_inplace(Direction direction,
     const std::size_t need = workspace_size();
     if (workspace.capacity() < need)
         workspace.resize(need);
-    const std::size_t block_span = kLineBlock * p.max_extent;
-    std::complex<T>* line_in = workspace.data();
-    std::complex<T>* line_out = line_in + block_span;
-    std::complex<T>* scratch = line_out + block_span;
-    const std::size_t scratch_size = need - 2 * block_span;
 
-    const auto& dims = p.shape.dimensions();
-    for (std::size_t a = 0; a < Rank; ++a) {
-        const std::size_t len = dims[a];
-        std::size_t inner = 1;
-        for (std::size_t b = a + 1; b < Rank; ++b)
-            inner *= dims[b];
-        std::size_t outer = 1;
-        for (std::size_t b = 0; b < a; ++b)
-            outer *= dims[b];
-
-        const FFTPlan<T>& plan = p.axis_plans[a];
-        // Lines that are adjacent in memory (consecutive inner positions) are gathered
-        // together, so each row of the grid is read and written as a contiguous run.
-        for (std::size_t o = 0; o < outer; ++o) {
-            for (std::size_t i0 = 0; i0 < inner; i0 += kLineBlock) {
-                const std::size_t count = std::min(kLineBlock, inner - i0);
-                const std::size_t base = o * len * inner + i0;
-                for (std::size_t j = 0; j < len; ++j) {
-                    const std::complex<T>* row = data + base + j * inner;
-                    for (std::size_t b = 0; b < count; ++b)
-                        line_in[b * p.max_extent + j] = row[b];
-                }
-                for (std::size_t b = 0; b < count; ++b)
-                    plan.execute(direction, line_in + b * p.max_extent,
-                                 line_out + b * p.max_extent, scratch, scratch_size);
-                for (std::size_t j = 0; j < len; ++j) {
-                    std::complex<T>* row = data + base + j * inner;
-                    for (std::size_t b = 0; b < count; ++b)
-                        row[b] = line_out[b * p.max_extent + j];
-                }
-            }
-        }
-    }
+    p.axes.apply(p.dims, direction, data, workspace.data(), need);
 
     const T scale = static_cast<T>(detail::scale_factor(p.normalization, direction, p.total));
     if (scale != T(1)) {

@@ -150,6 +150,38 @@ public:
                  std::size_t scratch_size) const;
 
     /**
+     * @brief In-place transform of size() elements.
+     *
+     * The input is copied to temporary storage first, so the result replaces
+     * the contents of @p data. This overload allocates size() + workspace_size()
+     * elements on every call; use the workspace overload to avoid that.
+     *
+     * @param direction Forward or Inverse.
+     * @param data      Buffer of size() elements, read and then overwritten.
+     * @throws InvalidBufferException if @p data is null.
+     * @throws FFTException if the plan was moved from.
+     */
+    void execute_inplace(Direction direction, std::complex<T>* data) const;
+
+    /**
+     * @brief In-place transform using caller-owned scratch memory.
+     *
+     * Behaves as the out-of-place overloads. The workspace is grown to
+     * workspace_size() + size() elements if its capacity is smaller, so repeated
+     * calls with the same workspace do not allocate. A workspace must not be used
+     * by two calls at the same time.
+     *
+     * @param direction Forward or Inverse.
+     * @param data      Buffer of size() elements, read and then overwritten.
+     * @param workspace Scratch memory, reused and possibly grown.
+     * @throws InvalidBufferException if @p data is null.
+     * @throws FFTException if the plan was moved from.
+     */
+    void execute_inplace(Direction direction,
+                         std::complex<T>* data,
+                         Workspace<T>& workspace) const;
+
+    /**
      * @brief Executes @p count transforms of this plan's length, sequentially.
      *
      * Transform b reads size() elements at in + b*in_distance and writes size()

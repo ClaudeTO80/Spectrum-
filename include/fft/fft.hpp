@@ -10,6 +10,7 @@
 #include "exceptions.hpp"
 #include "fft_plan.hpp"
 #include "nd_plan.hpp"
+#include "real_nd_plan.hpp"
 #include "real_plan.hpp"
 #include "shape.hpp"
 #include "types.hpp"
