@@ -298,19 +298,28 @@ public:
     /** @brief Edge mode of the plan. */
     [[nodiscard]] EdgeMode edge() const noexcept { return edge_; }
 
-    /** @brief Scratch elements needed by the workspace overload of execute(). */
+    /** @brief Complex scratch elements needed by the transform inside execute(). */
     [[nodiscard]] std::size_t workspace_size() const noexcept { return plan_.workspace_size(); }
 
     /**
-     * @brief Filters one record, reusing the caller's workspace for the transform.
+     * @brief Creates a workspace with every buffer execute() needs for this plan.
      *
-     * Allocates the padded buffers and the spectrum on each call when padding is used
-     * (EdgeMode::Zero or EdgeMode::Reflect); with EdgeMode::Periodic only the spectrum.
+     * Buffers are sized for the plan, so execute() on the returned workspace does not
+     * allocate. Reuse it across calls to the same plan.
+     */
+    [[nodiscard]] Workspace<T> make_workspace() const {
+        return Workspace<T>(workspace_size(), plan_.spectrum_size(), pad_ != 0 ? plan_.size() : 0);
+    }
+
+    /**
+     * @brief Filters one record, reusing the caller's workspace for every buffer.
+     *
+     * Grows any buffer of @p ws that is too small (see make_workspace()); once the
+     * workspace is large enough the call performs no heap allocation.
      *
      * @param in  size() samples; must not overlap @p out.
      * @param out size() samples.
-     * @param ws  Workspace, grown to workspace_size() if smaller. Not shared with another
-     *            call running at the same time.
+     * @param ws  Workspace. Not shared with another call running at the same time.
      * @throws InvalidSizeException if a span does not hold size() samples.
      */
     void execute(std::span<const T> in, std::span<T> out, Workspace<T>& ws) const {
@@ -318,22 +327,29 @@ public:
             throw InvalidSizeException("FilterPlan::execute: input and output must hold size() samples");
 
         const std::size_t m = plan_.size();
+        const std::size_t spectrum_n = plan_.spectrum_size();
+        if (ws.capacity() < workspace_size())
+            ws.resize(workspace_size());
+        if (ws.spectrum_capacity() < spectrum_n)
+            ws.resize_spectrum(spectrum_n);
+        if (pad_ != 0 && ws.real_capacity() < m)
+            ws.resize_real(m);
+        std::complex<T>* spectrum = ws.spectrum_data();
+        T* buf = pad_ != 0 ? ws.real_data() : nullptr;
+
         const T* src = in.data();
-        std::vector<T> padded;
         if (pad_ != 0) {
-            padded.resize(m);
             const auto n = static_cast<std::ptrdiff_t>(size_);
             const auto p = static_cast<std::ptrdiff_t>(pad_);
             for (std::size_t j = 0; j < m; ++j) {
                 const std::ptrdiff_t s = detail::source_index(edge_, static_cast<std::ptrdiff_t>(j) - p, n);
-                padded[j] = s < 0 ? T{0} : in[static_cast<std::size_t>(s)];
+                buf[j] = s < 0 ? T{0} : in[static_cast<std::size_t>(s)];
             }
-            src = padded.data();
+            src = buf;
         }
 
-        std::vector<std::complex<T>> spectrum(plan_.spectrum_size());
-        plan_.execute_forward(src, spectrum.data(), ws);
-        for (std::size_t k = 0; k < spectrum.size(); ++k) {
+        plan_.execute_forward(src, spectrum, ws);
+        for (std::size_t k = 0; k < spectrum_n; ++k) {
             const T gain = gain_[k];
             if (gain == T{0})
                 spectrum[k] = std::complex<T>{T{0}, T{0}};
@@ -342,13 +358,12 @@ public:
         }
 
         if (pad_ == 0) {
-            plan_.execute_inverse(spectrum.data(), out.data(), ws);
+            plan_.execute_inverse(spectrum, out.data(), ws);
             return;
         }
-        std::vector<T> y(m);
-        plan_.execute_inverse(spectrum.data(), y.data(), ws);
-        std::copy(y.begin() + static_cast<std::ptrdiff_t>(pad_),
-                  y.begin() + static_cast<std::ptrdiff_t>(pad_ + size_), out.begin());
+        // The forward input is no longer needed, so the inverse reuses the real buffer.
+        plan_.execute_inverse(spectrum, buf, ws);
+        std::copy(buf + pad_, buf + pad_ + size_, out.begin());
     }
 
     /**
@@ -356,7 +371,7 @@ public:
      * @return The filtered record, of size() samples.
      */
     [[nodiscard]] std::vector<T> execute(std::span<const T> in) const {
-        Workspace<T> ws(workspace_size());
+        Workspace<T> ws = make_workspace();
         std::vector<T> out(size_);
         execute(in, std::span<T>(out), ws);
         return out;
@@ -450,12 +465,22 @@ public:
         if (in.size() != count || out.size() != count)
             throw InvalidSizeException("FilterPlan2D::execute: input and output must hold rows*cols samples");
 
+        const bool padded = pad_r_ != 0 || pad_c_ != 0;
         const std::size_t big_r = padded_rows();
         const std::size_t big_c = padded_cols();
+        const std::size_t real_n = padded ? big_r * big_c : 0;
+        const std::size_t spectrum_n = plan_.spectrum_size();
+        if (ws.capacity() < workspace_size())
+            ws.resize(workspace_size());
+        if (ws.spectrum_capacity() < spectrum_n)
+            ws.resize_spectrum(spectrum_n);
+        if (ws.real_capacity() < real_n)
+            ws.resize_real(real_n);
+        std::complex<T>* spectrum = ws.spectrum_data();
+        T* buf = padded ? ws.real_data() : nullptr;
+
         const T* src = in.data();
-        std::vector<T> padded;
-        if (pad_r_ != 0 || pad_c_ != 0) {
-            padded.resize(big_r * big_c);
+        if (padded) {
             const auto nr = static_cast<std::ptrdiff_t>(rows_);
             const auto nc = static_cast<std::ptrdiff_t>(cols_);
             const auto pr = static_cast<std::ptrdiff_t>(pad_r_);
@@ -464,17 +489,16 @@ public:
                 const std::ptrdiff_t sr = detail::source_index(edge_, static_cast<std::ptrdiff_t>(r) - pr, nr);
                 for (std::size_t c = 0; c < big_c; ++c) {
                     const std::ptrdiff_t sc = detail::source_index(edge_, static_cast<std::ptrdiff_t>(c) - pc, nc);
-                    padded[r * big_c + c] = (sr < 0 || sc < 0)
+                    buf[r * big_c + c] = (sr < 0 || sc < 0)
                         ? T{0}
                         : in[static_cast<std::size_t>(sr) * cols_ + static_cast<std::size_t>(sc)];
                 }
             }
-            src = padded.data();
+            src = buf;
         }
 
-        std::vector<std::complex<T>> spectrum(plan_.spectrum_size());
-        plan_.execute_forward(src, spectrum.data(), ws);
-        for (std::size_t i = 0; i < spectrum.size(); ++i) {
+        plan_.execute_forward(src, spectrum, ws);
+        for (std::size_t i = 0; i < spectrum_n; ++i) {
             const T gain = gain_[i];
             if (gain == T{0})
                 spectrum[i] = std::complex<T>{T{0}, T{0}};
@@ -482,15 +506,26 @@ public:
                 spectrum[i] *= gain;
         }
 
-        if (padded.empty()) {
-            plan_.execute_inverse(spectrum.data(), out.data(), ws);
+        if (!padded) {
+            plan_.execute_inverse(spectrum, out.data(), ws);
             return;
         }
-        std::vector<T> y(big_r * big_c);
-        plan_.execute_inverse(spectrum.data(), y.data(), ws);
+        // The forward input is no longer needed, so the inverse reuses the real buffer.
+        plan_.execute_inverse(spectrum, buf, ws);
         for (std::size_t r = 0; r < rows_; ++r)
             for (std::size_t c = 0; c < cols_; ++c)
-                out[r * cols_ + c] = y[(r + pad_r_) * big_c + (c + pad_c_)];
+                out[r * cols_ + c] = buf[(r + pad_r_) * big_c + (c + pad_c_)];
+    }
+
+    /**
+     * @brief Creates a workspace with every buffer execute() needs for this plan.
+     *
+     * Buffers are sized for the plan, so execute() on the returned workspace does not
+     * allocate. Reuse it across calls to the same plan.
+     */
+    [[nodiscard]] Workspace<T> make_workspace() const {
+        const bool padded = pad_r_ != 0 || pad_c_ != 0;
+        return Workspace<T>(workspace_size(), plan_.spectrum_size(), padded ? padded_rows() * padded_cols() : 0);
     }
 
     /**
@@ -498,7 +533,7 @@ public:
      * @return The filtered plane, row-major, rows()*cols() samples.
      */
     [[nodiscard]] std::vector<T> execute(std::span<const T> in) const {
-        Workspace<T> ws(workspace_size());
+        Workspace<T> ws = make_workspace();
         std::vector<T> out(rows_ * cols_);
         execute(in, std::span<T>(out), ws);
         return out;
