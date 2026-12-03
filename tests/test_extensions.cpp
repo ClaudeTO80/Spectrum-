@@ -694,6 +694,75 @@ void test_workspace_buffers() {
     EXT_CHECK(out2 == ref2);
 }
 
+// 9. Frequency axes from the number of samples and the sampling rate or the window duration
+
+void test_frequency_axes() {
+    using Spectrum::fft_frequencies_from_sample_rate;
+    using Spectrum::rfft_frequencies_from_sample_rate;
+    using Spectrum::fft_frequencies_from_duration;
+    using Spectrum::rfft_frequencies_from_duration;
+
+    // Hand-computed values, even and odd lengths.
+    const auto f8 = fft_frequencies_from_sample_rate<double>(8, 8.0);
+    const std::vector<double> e8{0, 1, 2, 3, -4, -3, -2, -1};
+    EXT_CHECK(f8 == e8);
+    const auto f6 = fft_frequencies_from_sample_rate<double>(6, 6.0);
+    EXT_CHECK((f6 == std::vector<double>{0, 1, 2, -3, -2, -1}));
+    const auto f5 = fft_frequencies_from_sample_rate<double>(5, 5.0);
+    EXT_CHECK((f5 == std::vector<double>{0, 1, 2, -2, -1}));
+    EXT_CHECK((rfft_frequencies_from_sample_rate<double>(8, 8.0) == std::vector<double>{0, 1, 2, 3, 4}));
+    EXT_CHECK((rfft_frequencies_from_sample_rate<double>(5, 5.0) == std::vector<double>{0, 1, 2}));
+
+    // Duration: N = 1000 samples over T = 2 s means fs = 500 Hz and spacing 0.5 Hz.
+    const auto r = rfft_frequencies_from_duration<double>(1000, 2.0);
+    EXT_CHECK(r.size() == 501);
+    EXT_CHECK(r.front() == 0.0 && r.back() == 250.0);
+    bool spacing_ok = true;
+    for (std::size_t k = 0; k < r.size(); ++k)
+        spacing_ok = spacing_ok && r[k] == 0.5 * static_cast<double>(k);
+    EXT_CHECK(spacing_ok);
+    EXT_CHECK(fft_frequencies_from_duration<double>(1000, 2.0)
+              == fft_frequencies_from_sample_rate<double>(1000, 500.0));
+
+    // Cross-check with a real transform: a cosine at 18.5 Hz over the window must peak
+    // at the bin whose axis value is 18.5 Hz.
+    const std::size_t n = 1000;
+    const double T = 2.0;
+    const double f0 = 18.5;
+    std::vector<double> x(n);
+    for (std::size_t k = 0; k < n; ++k)
+        x[k] = std::cos(2.0 * std::numbers::pi * f0 * static_cast<double>(k) * T / static_cast<double>(n));
+    const auto spec = Spectrum::forward_real(x);
+    const auto axis = rfft_frequencies_from_duration<double>(n, T);
+    std::size_t peak = 0;
+    for (std::size_t k = 1; k < spec.size(); ++k)
+        if (std::abs(spec[k]) > std::abs(spec[peak]))
+            peak = k;
+    EXT_CHECK(spec.size() == axis.size());
+    EXT_CHECK(axis[peak] == f0);
+
+    // Single precision.
+    const auto ff = rfft_frequencies_from_duration<float>(8, 2.0f);
+    EXT_CHECK(ff.size() == 5 && ff[1] == 0.5f && ff[4] == 2.0f);
+
+    // Invalid arguments are rejected.
+    auto rejects = [](auto make) {
+        try {
+            make();
+        } catch (const Spectrum::InvalidSizeException&) {
+            return true;
+        }
+        return false;
+    };
+    EXT_CHECK(rejects([] { [[maybe_unused]] const auto v = fft_frequencies_from_sample_rate<double>(0, 1.0); }));
+    EXT_CHECK(rejects([] { [[maybe_unused]] const auto v = fft_frequencies_from_sample_rate<double>(8, 0.0); }));
+    EXT_CHECK(rejects([] { [[maybe_unused]] const auto v = fft_frequencies_from_sample_rate<double>(8, -1.0); }));
+    EXT_CHECK(rejects([] { [[maybe_unused]] const auto v = rfft_frequencies_from_duration<double>(8, 0.0); }));
+    EXT_CHECK(rejects([] { [[maybe_unused]] const auto v = rfft_frequencies_from_duration<double>(8, std::numeric_limits<double>::infinity()); }));
+    EXT_CHECK(rejects([] { [[maybe_unused]] const auto v = rfft_frequencies_from_duration<double>(8, std::numeric_limits<double>::quiet_NaN()); }));
+    EXT_CHECK(rejects([] { [[maybe_unused]] const auto v = fft_frequencies_from_duration<double>(0, 1.0); }));
+}
+
 } // namespace
 
 int main() {
@@ -705,6 +774,7 @@ int main() {
     test_cutoff_on_bin_frequency();
     test_stream_filter();
     test_workspace_buffers();
+    test_frequency_axes();
 
     if (g_failures != 0) {
         std::cerr << g_failures << " check(s) failed\n";

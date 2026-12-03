@@ -31,6 +31,7 @@ set(FFT_PUBLIC_HEADERS
     include/fft/real_nd_plan.hpp
     include/fft/simple.hpp
     include/fft/filter.hpp
+    include/fft/frequency.hpp
 )
 
 set(FFT_SOURCES

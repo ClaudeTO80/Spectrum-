@@ -193,6 +193,23 @@ costs about half of a complex transform of length N. For odd N it runs a full-le
 complex transform. The imaginary parts of the DC and Nyquist bins are ignored by
 the inverse.
 
+### Frequency axes
+
+`frequency.hpp` gives the frequency of each DFT bin, from the number of samples and either
+the sampling rate or the duration of the time window. Bin `k` is at `k * fs / N`; the complex
+axis follows transform order, so the upper half holds negative frequencies (as
+`numpy.fft.fftfreq`). With a time window of duration `T`, the samples are taken at `k * T / N`,
+so `fs = N / T` and the spacing is `1 / T`.
+
+```cpp
+#include <fft/fft.hpp>
+
+auto f  = Spectrum::fft_frequencies_from_sample_rate<double>(8, 8.0);  // 0,1,2,3,-4,-3,-2,-1
+auto r  = Spectrum::rfft_frequencies_from_duration<double>(1000, 2.0); // 501 bins, 0 .. 250 Hz
+```
+
+Use the `rfft_` functions for the output of `forward_real()`, which has `N/2 + 1` bins.
+
 ### Filtering
 
 `Spectrum::filter_real` cleans a real signal in the frequency domain: forward transform,
