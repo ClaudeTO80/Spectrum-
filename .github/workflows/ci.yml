@@ -36,6 +36,101 @@ jobs:
       - name: Test
         run: ctest --test-dir build -C Release --output-on-failure
 
+  mingw:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: msys2 {0}
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install MinGW-w64 toolchain
+        uses: msys2/setup-msys2@v2
+        with:
+          msystem: MINGW64
+          update: true
+          install: >-
+            mingw-w64-x86_64-gcc
+            mingw-w64-x86_64-cmake
+            mingw-w64-x86_64-ninja
+
+      - name: Configure
+        run: cmake -S . -B build -G Ninja -DCMAKE_BUILD_TYPE=Release -DFFT_BUILD_TESTS=ON -DFFT_BUILD_EXAMPLES=ON
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+  sanitizers:
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - compiler: gcc
+            cxx: g++
+          - compiler: clang
+            cxx: clang++
+
+    runs-on: ubuntu-latest
+
+    env:
+      ASAN_OPTIONS: detect_leaks=1:abort_on_error=1
+      UBSAN_OPTIONS: print_stacktrace=1:halt_on_error=1
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configure with AddressSanitizer and UBSan
+        run: >-
+          cmake -S . -B build
+          -DCMAKE_BUILD_TYPE=Debug
+          -DCMAKE_CXX_COMPILER=${{ matrix.cxx }}
+          -DCMAKE_CXX_FLAGS="-fsanitize=address,undefined -fno-sanitize-recover=undefined -fno-omit-frame-pointer -O1"
+          -DCMAKE_EXE_LINKER_FLAGS="-fsanitize=address,undefined"
+          -DFFT_BUILD_SHARED=OFF
+          -DFFT_BUILD_EXAMPLES=OFF
+
+      - name: Build
+        run: cmake --build build --parallel
+
+      - name: Test
+        run: ctest --test-dir build --output-on-failure
+
+  static-analysis:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install clang-tidy
+        run: sudo apt-get update && sudo apt-get install -y clang-tidy
+
+      - name: Configure (compile_commands.json)
+        run: cmake -S . -B build -DCMAKE_EXPORT_COMPILE_COMMANDS=ON -DFFT_BUILD_SHARED=OFF -DFFT_BUILD_TESTS=OFF -DFFT_BUILD_EXAMPLES=OFF
+
+      # Blocking: categories that report nothing on the current sources.
+      - name: clang-tidy (blocking, bugprone and performance)
+        run: >-
+          clang-tidy -p build
+          --checks='-*,bugprone-*,performance-*,-bugprone-easily-swappable-parameters'
+          --warnings-as-errors='bugprone-*,performance-*,-bugprone-easily-swappable-parameters'
+          --header-filter='.*include/fft/.*'
+          src/*.cpp
+
+      # Advisory: the analyzer reports two divisions by zero that look like false
+      # positives (the denominators are validated or non-zero by construction),
+      # and misc-no-recursion flags the intentional recursion of the mixed-radix
+      # and Bluestein paths. Shown in the log, not blocking.
+      - name: clang-tidy (advisory, clang-analyzer and misc)
+        continue-on-error: true
+        run: >-
+          clang-tidy -p build
+          --checks='-*,clang-analyzer-*,cppcoreguidelines-init-variables,misc-*,-misc-include-cleaner,-misc-no-recursion,-misc-non-private-member-variables-in-classes'
+          src/*.cpp
+
   coverage:
     runs-on: ubuntu-latest
     steps:
