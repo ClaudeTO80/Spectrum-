@@ -268,6 +268,41 @@ A 100 Hz tone with an integer number of cycles, low-passed at a 100 Hz cutoff wi
 20 Hz transition, comes out at amplitude 0.5 (error below 10⁻⁹), as the gain at the cutoff
 predicts.
 
+### Choosing the transition width
+
+The transition band is centred on the cutoff. A LowPass with cutoff `c` and width `W` keeps
+frequencies below `c - W/2` and removes those above `c + W/2`; between the two the gain falls
+from 1 to 0. A tone inside that band is attenuated only partly. For example, with `c = 100`
+and `W = 16`, a 104 Hz tone lies in the transition (92–108 Hz) and is not removed.
+
+Measured at N = 1000, fs = 1000 Hz (bin width 1 Hz), double precision, periodic edges,
+LowPass at 100 Hz. The errors are taken over the interior, leaving out 150 samples at each
+end:
+
+| width W (Hz = bins) | 47.3 Hz error (passband) | 300.5 Hz residual (stopband) |
+| ------------------- | ------------------------ | ---------------------------- |
+| 0 (brick-wall)      | 5.6e-3                   | 1.8e-3                       |
+| 2                   | 5.0e-3                   | 1.6e-3                       |
+| 4                   | 3.8e-3                   | 1.2e-3                       |
+| 8                   | 8.7e-4                   | 2.7e-4                       |
+| 16                  | 1.3e-4                   | 4.1e-5                       |
+| 32                  | 5.9e-5                   | 1.7e-5                       |
+| 64                  | 1.9e-5                   | 4.1e-6                       |
+
+The 47.3 Hz and 300.5 Hz tones have a non-integer number of cycles over the record, so
+they leak with a brick-wall mask. A width of 8 bins reduces that leakage about sixfold and
+16 bins about fortyfold in this test. Two limits:
+
+- A wider transition does not remove the overshoot of a step edge. In the pulse measurement
+  above, 64 Hz only lowers the overshoot from 8.6% to 7.7%.
+- These numbers are for one N and one cutoff. Check them on your own signal length and
+  sampling rate.
+
+```cpp
+// Keep 47 Hz and reject 300 Hz. Passband ends at 90 Hz, stopband starts at 110 Hz.
+auto clean = Spectrum::filter_real(x, 1000.0, Spectrum::FilterType::LowPass, 100.0, 0.0, 20.0);
+```
+
 For 2D planes (row-major, grayscale images), `Spectrum::filter_real_2d` applies the same
 four masks with a radial frequency in cycles per pixel. The cutoffs lie in `[0, sqrt(0.5)]`,
 the largest radius of the spectrum. It uses the real 2D transform and masks only the

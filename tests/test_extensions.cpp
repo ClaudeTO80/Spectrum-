@@ -763,6 +763,51 @@ void test_frequency_axes() {
     EXT_CHECK(rejects([] { [[maybe_unused]] const auto v = fft_frequencies_from_duration<double>(0, 1.0); }));
 }
 
+// 10. Transition band: interior leakage falls with the width, and the band is cutoff +- W/2
+
+void test_transition_width_guide() {
+    const std::size_t n = 1000;
+    const double fs = 1000.0;
+    const double pi = std::numbers::pi;
+    const std::size_t lo = 150, hi = n - 150;   // interior only: edges are a separate issue
+    auto tone = [&](double f) {
+        std::vector<double> x(n);
+        for (std::size_t k = 0; k < n; ++k)
+            x[k] = std::sin(2.0 * pi * f * static_cast<double>(k) / fs);
+        return x;
+    };
+    const auto x47 = tone(47.3);     // non-integer number of cycles: leaks with a brick-wall mask
+    const auto x104 = tone(104.0);   // inside the transition for W = 16, outside for W = 0
+
+    auto interior_error = [&](const std::vector<double>& y, const std::vector<double>& ref) {
+        double e = 0.0;
+        for (std::size_t k = lo; k < hi; ++k)
+            e = std::max(e, std::abs(y[k] - ref[k]));
+        return e;
+    };
+    auto interior_peak = [&](const std::vector<double>& y) {
+        double e = 0.0;
+        for (std::size_t k = lo; k < hi; ++k)
+            e = std::max(e, std::abs(y[k]));
+        return e;
+    };
+
+    Spectrum::FilterPlan<double> brick(n, fs, Spectrum::FilterType::LowPass, 100.0, 0.0, 0.0);
+    Spectrum::FilterPlan<double> soft8(n, fs, Spectrum::FilterType::LowPass, 100.0, 0.0, 8.0);
+    Spectrum::FilterPlan<double> soft16(n, fs, Spectrum::FilterType::LowPass, 100.0, 0.0, 16.0);
+
+    const double e0 = interior_error(brick.execute(x47), x47);
+    const double e8 = interior_error(soft8.execute(x47), x47);
+    const double e16 = interior_error(soft16.execute(x47), x47);
+    EXT_CHECK(e8 < e0 / 3.0);     // measured ~6x
+    EXT_CHECK(e16 < e0 / 10.0);   // measured ~40x
+
+    // A 104 Hz tone is removed by the brick-wall mask (stopband starts at the cutoff) ...
+    EXT_CHECK(interior_peak(brick.execute(x104)) < 1e-10);
+    // ... but it lies inside the 92-108 Hz transition for W = 16, so it is only partly removed.
+    EXT_CHECK(interior_peak(soft16.execute(x104)) > 0.01);
+}
+
 } // namespace
 
 int main() {
@@ -775,6 +820,7 @@ int main() {
     test_stream_filter();
     test_workspace_buffers();
     test_frequency_axes();
+    test_transition_width_guide();
 
     if (g_failures != 0) {
         std::cerr << g_failures << " check(s) failed\n";
