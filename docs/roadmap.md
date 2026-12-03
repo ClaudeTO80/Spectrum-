@@ -54,8 +54,8 @@ Status as of 0.1.0.
      not profiled). A hand-written kernel would need x86 intrinsics, a NEON path,
      a scalar fallback and MSVC testing, for a bounded gain. Not pursued for now.
    - Pending: explicit SIMD kernels, only if vectorized across independent blocks
-     is designed (the first stages need it), with a fallback and an MSVC build
-     paths and an MSVC build, so it is a separate decision), faster butterflies for
+     is designed (the first stages need it), with a scalar fallback and MSVC build
+     paths; this is a separate decision. Also pending: faster butterflies for
      large odd factors (the main remaining cost), and per-stage tables for the
      direct DFT
 8. Batch execution and parallelism: **done** for a fixed length: `execute_batch` (sequential,

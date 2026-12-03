@@ -152,24 +152,36 @@ std::size_t linear_index(const std::array<std::size_t, R>& dims, const std::arra
 /**
  * @brief Forward DFT value at one multi-index, computed directly in O(N).
  *
- * The phase is reduced modulo one full turn per axis before the trigonometric
- * call, which keeps the long double argument small even for large N.
+ * The exponential factorises over the axes, so each axis gets a table of
+ * exp(-2 pi i j k_d / n_d), one entry per index j. The table costs sum(n_d)
+ * trigonometric calls, instead of one per element, and the phase is reduced
+ * modulo one full turn before each call.
  */
 template <class T, std::size_t R>
 cld sampled_dft(std::span<const std::complex<T>> x, const std::array<std::size_t, R>& dims,
                 const std::array<std::size_t, R>& k) {
+    std::array<std::vector<cld>, R> twiddle;
+    for (std::size_t d = 0; d < R; ++d) {
+        twiddle[d].resize(dims[d]);
+        for (std::size_t j = 0; j < dims[d]; ++j) {
+            const std::size_t m = (j * k[d]) % dims[d];
+            const long double angle = -2.0L * std::numbers::pi_v<long double> *
+                                      static_cast<long double>(m) /
+                                      static_cast<long double>(dims[d]);
+            twiddle[d][j] = cld(std::cos(angle), std::sin(angle));
+        }
+    }
+
     cld acc = 0;
     for (std::size_t lin = 0; lin < x.size(); ++lin) {
         std::size_t rest = lin;
-        long double turns = 0;
+        cld w = 1;
         for (std::size_t d = R; d-- > 0;) {
             const std::size_t idx = rest % dims[d];
             rest /= dims[d];
-            turns += static_cast<long double>((idx * k[d]) % dims[d]) /
-                     static_cast<long double>(dims[d]);
+            w *= twiddle[d][idx];
         }
-        const long double angle = -2.0L * std::numbers::pi_v<long double> * turns;
-        acc += cld(x[lin].real(), x[lin].imag()) * cld(std::cos(angle), std::sin(angle));
+        acc += cld(x[lin].real(), x[lin].imag()) * w;
     }
     return acc;
 }
@@ -335,11 +347,15 @@ void check_1d_complex(std::size_t n, Spectrum::Algorithm expected, std::uint32_t
  * The N/2+1 non-redundant bins are expanded with Hermitian symmetry, so the
  * same full-spectrum checks apply to them.
  */
+template <class T>
 void check_1d_real(std::size_t n, std::uint32_t seed, const Tolerances& tol, const char* label) {
-    const auto xc = make_real_as_complex(n, seed);
-    std::vector<double> x(n);
-    for (std::size_t i = 0; i < n; ++i)
-        x[i] = xc[i].real();
+    auto xc = make_real_as_complex(n, seed);
+    std::vector<T> x(n);
+    for (std::size_t i = 0; i < n; ++i) {
+        x[i] = static_cast<T>(xc[i].real());
+        // The reference is the input as the transform sees it, after rounding to T.
+        xc[i] = {static_cast<double>(x[i]), 0.0};
+    }
 
     auto t0 = Clock::now();
     const auto half = Spectrum::forward_real(x);
@@ -353,13 +369,13 @@ void check_1d_real(std::size_t n, std::uint32_t seed, const Tolerances& tol, con
 
     std::vector<std::complex<double>> X(n);
     for (std::size_t k = 0; k < half.size(); ++k)
-        X[k] = half[k];
+        X[k] = std::complex<double>(half[k]);
     for (std::size_t k = half.size(); k < n; ++k)
-        X[k] = std::conj(half[n - k]);
+        X[k] = std::conj(X[n - k]);
 
     std::vector<std::complex<double>> y(n);
     for (std::size_t i = 0; i < n; ++i)
-        y[i] = back[i];
+        y[i] = std::complex<double>(static_cast<double>(back[i]), 0.0);
 
     const double rt = relative_max_error<double>(y, xc);
     const double pv = parseval_error<double>(xc, X);
@@ -395,10 +411,12 @@ int main() {
     check_1d_complex<float>(999983, Spectrum::Algorithm::Bluestein, 22u, tol_1d_float,
                             "1d complex float Bluestein");
 
-    // 1D real-input transforms: even and odd lengths.
-    check_1d_real(std::size_t{1} << 20, 31u, tol_1d_double, "1d real double even");
-    check_1d_real(1000000, 32u, tol_1d_double, "1d real double even mixed");
-    check_1d_real(999999, 33u, tol_1d_double, "1d real double odd");
+    // 1D real-input transforms: even and odd lengths, both precisions.
+    check_1d_real<double>(std::size_t{1} << 20, 31u, tol_1d_double, "1d real double even");
+    check_1d_real<double>(1000000, 32u, tol_1d_double, "1d real double even mixed");
+    check_1d_real<double>(999999, 33u, tol_1d_double, "1d real double odd");
+    check_1d_real<float>(std::size_t{1} << 20, 34u, tol_1d_float, "1d real float even");
+    check_1d_real<float>(999983, 35u, tol_1d_float, "1d real float odd (prime)");
 
     // 2D complex: power-of-two, rectangular, and a prime row length (Bluestein).
     check_complex<double, 2>({1024, 1024}, 41u, tol_1d_double, "2d complex double 1024x1024");
@@ -408,14 +426,19 @@ int main() {
 
     // 2D real-input transforms: zero imaginary part, Hermitian spectrum.
     check_complex<double, 2>({512, 768}, 51u, tol_1d_double, "2d real double 512x768", true);
+    check_complex<double, 2>({1009, 503}, 52u, tol_1d_double, "2d real double 1009x503 (odd)", true);
+    check_complex<float, 2>({512, 768}, 53u, tol_1d_float, "2d real float 512x768", true);
 
     // 3D complex: cubic and non-cubic grids.
     check_complex<double, 3>({128, 128, 128}, 61u, tol_1d_double, "3d complex double 128^3");
     check_complex<double, 3>({96, 80, 64}, 62u, tol_1d_double, "3d complex double 96x80x64");
     check_complex<float, 3>({64, 64, 64}, 63u, tol_1d_float, "3d complex float 64^3");
 
-    // 3D real-input transform.
+    // 3D real-input transforms: even and odd extents, both precisions.
     check_complex<double, 3>({64, 48, 40}, 71u, tol_1d_double, "3d real double 64x48x40", true);
+    check_complex<double, 3>({65, 47, 33}, 72u, tol_1d_double, "3d real double 65x47x33 (odd)", true);
+    check_complex<double, 3>({128, 128, 128}, 73u, tol_1d_double, "3d real double 128^3", true);
+    check_complex<float, 3>({64, 48, 40}, 74u, tol_1d_float, "3d real float 64x48x40", true);
 
     if (g_failures == 0)
         std::printf("all stress checks passed\n");

@@ -1,6 +1,7 @@
 #include <fft/fft.hpp>
 
 #include <algorithm>
+#include <type_traits>
 #include <array>
 #include <cmath>
 #include <complex>
@@ -1472,6 +1473,96 @@ static void test_filter_2d_validation() {
                                                          std::numeric_limits<double>::quiet_NaN())); }));
 }
 
+/**
+ * @brief Flat row-major index of the element at -k along every axis (modulo the extent).
+ */
+static std::size_t negated_index(std::size_t k, const std::vector<std::size_t>& dims) {
+    std::vector<std::size_t> idx(dims.size());
+    for (std::size_t a = dims.size(); a-- > 0;) {
+        idx[a] = k % dims[a];
+        k /= dims[a];
+    }
+    std::size_t lin = 0;
+    for (std::size_t a = 0; a < dims.size(); ++a)
+        lin = lin * dims[a] + (dims[a] - idx[a]) % dims[a];
+    return lin;
+}
+
+/**
+ * @brief Real-valued input through a complex transform of any rank, in precision T.
+ *
+ * Checks, against the reference DFT of the input as the transform sees it: the
+ * spectrum matches, it is Hermitian over the full grid (X[k] = conj(X[-k])), and
+ * the inverse returns a real sequence equal to the input.
+ */
+template <typename T, typename Transform>
+static void check_real_valued(const std::vector<std::size_t>& dims, std::uint32_t seed,
+                              Transform transform) {
+    std::size_t total = 1;
+    for (const auto d : dims)
+        total *= d;
+    const auto base = make_real_input(total, seed);
+
+    std::vector<std::complex<T>> x(total), X(total), back(total);
+    std::vector<std::complex<double>> xr(total);
+    for (std::size_t i = 0; i < total; ++i) {
+        x[i] = std::complex<T>(static_cast<T>(base[i].real()), T(0));
+        xr[i] = {static_cast<double>(x[i].real()), 0.0};
+    }
+
+    transform(Spectrum::Direction::Forward, x.data(), X.data());
+    transform(Spectrum::Direction::Inverse, X.data(), back.data());
+
+    const auto ref = reference_nd(xr, dims, -1);
+    const double tol = std::is_same_v<T, float> ? 1e-4 : 1e-11;
+    const double bound = tol * static_cast<double>(total);
+
+    double err_spectrum = 0.0, err_hermitian = 0.0, err_imag = 0.0, err_back = 0.0;
+    for (std::size_t k = 0; k < total; ++k) {
+        const std::complex<long double> got(X[k].real(), X[k].imag());
+        err_spectrum = std::max(err_spectrum, static_cast<double>(std::abs(got - ref[k])));
+
+        const std::complex<double> mirror(X[negated_index(k, dims)]);
+        const std::complex<double> here(X[k]);
+        err_hermitian = std::max(err_hermitian, std::abs(here - std::conj(mirror)));
+
+        err_imag = std::max(err_imag, std::abs(static_cast<double>(back[k].imag())));
+        err_back = std::max(err_back, std::abs(static_cast<double>(back[k].real()) - xr[k].real()));
+    }
+    FFT_TEST_CHECK(err_spectrum < bound);
+    FFT_TEST_CHECK(err_hermitian < bound);
+    FFT_TEST_CHECK(err_imag < bound);
+    FFT_TEST_CHECK(err_back < bound);
+}
+
+/**
+ * @brief Real-valued 1D signals through FFTPlan, for lengths of every algorithm.
+ */
+template <typename T>
+static void test_real_valued_1d(std::size_t n) {
+    const Spectrum::FFTPlan<T> plan(n);
+    check_real_valued<T>({n}, static_cast<std::uint32_t>(n) * 5u + 3u,
+        [&plan](Spectrum::Direction dir, const std::complex<T>* in, std::complex<T>* out) {
+            plan.execute(dir, in, out);
+        });
+}
+
+/**
+ * @brief Real-valued 2D and 3D grids through FFTPlanND, for even and odd extents.
+ */
+template <typename T, std::size_t Rank>
+static void test_real_valued_nd(const std::array<std::size_t, Rank>& dims) {
+    const std::vector<std::size_t> dv(dims.begin(), dims.end());
+    std::size_t total = 1;
+    for (const auto d : dv)
+        total *= d;
+    const Spectrum::FFTPlanND<T, Rank> plan{Spectrum::Shape<Rank>(dims)};
+    check_real_valued<T>(dv, static_cast<std::uint32_t>(total) * 7u + 11u,
+        [&plan](Spectrum::Direction dir, const std::complex<T>* in, std::complex<T>* out) {
+            plan.execute(dir, in, out);
+        });
+}
+
 int main() {
     test_simple_api();
     test_radix_kernels();
@@ -1520,6 +1611,31 @@ int main() {
     test_nd_paths_and_rank1();
     test_nd_validation();
     test_nd_simple_api();
+
+    // Real-valued input: Hermitian spectrum, real inverse, reference agreement.
+    for (const std::size_t n : {std::size_t{1}, std::size_t{2}, std::size_t{3}, std::size_t{8},
+                                std::size_t{15}, std::size_t{16}, std::size_t{30}, std::size_t{97},
+                                std::size_t{128}, std::size_t{1009}}) {
+        test_real_valued_1d<double>(n);
+    }
+    test_real_valued_1d<float>(16);
+    test_real_valued_1d<float>(15);
+    test_real_valued_1d<float>(97);
+
+    test_real_valued_nd<double>(std::array<std::size_t, 2>{3, 4});
+    test_real_valued_nd<double>(std::array<std::size_t, 2>{5, 6});
+    test_real_valued_nd<double>(std::array<std::size_t, 2>{9, 13});
+    test_real_valued_nd<double>(std::array<std::size_t, 2>{16, 15});
+    test_real_valued_nd<double>(std::array<std::size_t, 2>{1, 7});
+    test_real_valued_nd<double>(std::array<std::size_t, 2>{8, 8});
+    test_real_valued_nd<float>(std::array<std::size_t, 2>{5, 6});
+    test_real_valued_nd<float>(std::array<std::size_t, 2>{16, 15});
+
+    test_real_valued_nd<double>(std::array<std::size_t, 3>{2, 3, 4});
+    test_real_valued_nd<double>(std::array<std::size_t, 3>{5, 3, 11});
+    test_real_valued_nd<double>(std::array<std::size_t, 3>{4, 5, 6});
+    test_real_valued_nd<double>(std::array<std::size_t, 3>{3, 3, 3});
+    test_real_valued_nd<float>(std::array<std::size_t, 3>{4, 5, 6});
     test_filter_separates_tones();
     test_filter_complementary();
     test_filter_float();
