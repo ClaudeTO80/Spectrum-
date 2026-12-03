@@ -25,6 +25,7 @@
 
 #include "fft_plan.hpp"
 #include "nd_plan.hpp"
+#include "real_nd_plan.hpp"
 #include "real_plan.hpp"
 #include "types.hpp"
 
@@ -150,6 +151,41 @@ template<std::floating_point T>
         throw InvalidSizeException("inverse_2d: input must hold rows*cols elements");
     std::vector<std::complex<T>> output(input.begin(), input.end());
     plan.execute_inplace(Direction::Inverse, output.data());
+    return output;
+}
+
+/**
+ * @brief Forward transform of a real rows x cols grid, returning its half spectrum.
+ *
+ * The result is row-major with rows x (cols/2 + 1) bins; the omitted bins follow from
+ * Hermitian symmetry. Scaled as forward_2d: unscaled forward transform.
+ * @throws InvalidSizeException if a dimension is zero or input.size() != rows*cols.
+ */
+template<std::floating_point T>
+[[nodiscard]] std::vector<std::complex<T>> forward_real_2d(std::span<const T> input,
+                                                           std::size_t rows, std::size_t cols) {
+    RealFFTPlanND<T, 2> plan(Shape<2>({rows, cols}), Normalization::Inverse);
+    if (input.size() != plan.size())
+        throw InvalidSizeException("forward_real_2d: input must hold rows*cols samples");
+    std::vector<std::complex<T>> output(plan.spectrum_size());
+    plan.execute_forward(input.data(), output.data());
+    return output;
+}
+
+/**
+ * @brief Inverse of forward_real_2d, scaled by 1/(rows*cols).
+ * @param spectrum Row-major rows x (cols/2 + 1) bins, as produced by forward_real_2d.
+ * @throws InvalidSizeException if a dimension is zero or spectrum.size() is not
+ *         rows*(cols/2 + 1).
+ */
+template<std::floating_point T>
+[[nodiscard]] std::vector<T> inverse_real_2d(std::span<const std::complex<T>> spectrum,
+                                             std::size_t rows, std::size_t cols) {
+    RealFFTPlanND<T, 2> plan(Shape<2>({rows, cols}), Normalization::Inverse);
+    if (spectrum.size() != plan.spectrum_size())
+        throw InvalidSizeException("inverse_real_2d: spectrum must hold rows*(cols/2+1) bins");
+    std::vector<T> output(plan.size());
+    plan.execute_inverse(spectrum.data(), output.data());
     return output;
 }
 

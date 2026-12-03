@@ -24,19 +24,28 @@
  *    phenomenon), visible as halos along edges in images.
  * A sinusoid with an integer number of cycles over the record is separated
  * exactly.
+ *
+ * The second limitation can be reduced with a transition band: a raised-cosine
+ * edge of width `transition` replaces the step at each cutoff, and the gain
+ * falls smoothly from 1 to 0 across it. The cutoff itself sits at the middle of
+ * the transition, where the gain is 0.5. With transition = 0 the mask is the
+ * brick-wall mask described above, and the output is unchanged.
  */
 
+#include <algorithm>
 #include <cmath>
 #include <complex>
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
-#include <algorithm>
+#include <limits>
+#include <numbers>
 #include <span>
 #include <string>
 #include <vector>
 
 #include "exceptions.hpp"
+#include "real_nd_plan.hpp"
 #include "real_plan.hpp"
 #include "shape.hpp"
 #include "simple.hpp"
@@ -100,6 +109,53 @@ void validate_mask(const char* who, FilterType type, T max_cutoff,
                                    limit_text + "]");
 }
 
+/**
+ * @brief Rising raised-cosine edge: 0 at or below edge - half_width, 1 at or above
+ *        edge + half_width, and 0.5 at the edge. Requires half_width > 0.
+ */
+template<std::floating_point T>
+[[nodiscard]] T raised_cosine_step(T f, T edge, T half_width) noexcept {
+    const T x = std::clamp((f - (edge - half_width)) / (T{2} * half_width), T{0}, T{1});
+    return T{0.5} * (T{1} - std::cos(std::numbers::pi_v<T> * x));
+}
+
+/**
+ * @brief Gain of the mask at frequency @p f, in [0, 1].
+ *
+ * With transition == 0 this is exactly 1 for kept frequencies and 0 otherwise,
+ * through keep_frequency(). With transition > 0 each cutoff becomes a
+ * raised-cosine edge of total width @p transition centred on the cutoff.
+ */
+template<std::floating_point T>
+[[nodiscard]] T mask_gain(FilterType type, T f, T lo, T hi, T transition) noexcept {
+    if (!(transition > T{0}))
+        return keep_frequency(type, f, lo, hi) ? T{1} : T{0};
+
+    const T half = transition / T{2};
+    const T rising_lo = raised_cosine_step(f, lo, half);
+    switch (type) {
+    case FilterType::LowPass:
+        return T{1} - rising_lo;
+    case FilterType::HighPass:
+        return rising_lo;
+    case FilterType::BandPass:
+        return rising_lo * (T{1} - raised_cosine_step(f, hi, half));
+    case FilterType::BandStop:
+        return T{1} - rising_lo * (T{1} - raised_cosine_step(f, hi, half));
+    }
+    return T{0};
+}
+
+/**
+ * @brief Validates a transition width: finite and not negative.
+ * @throws InvalidSizeException otherwise.
+ */
+template<std::floating_point T>
+void validate_transition(const char* who, T transition) {
+    if (!(transition >= T{0} && transition <= std::numeric_limits<T>::max()))
+        throw InvalidSizeException(std::string(who) + ": transition width must be finite and >= 0");
+}
+
 } // namespace detail
 
 /**
@@ -118,17 +174,21 @@ void validate_mask(const char* who, FilterType type, T max_cutoff,
  *                    Must lie in [0, fs/2].
  * @param cutoff_high Upper cutoff, used by BandPass and BandStop only. Must lie
  *                    in [cutoff_low, fs/2]. Ignored by the other types.
+ * @param transition  Width of the raised-cosine transition band around each
+ *                    cutoff, in the same unit as the cutoffs. Zero (default) gives
+ *                    the brick-wall mask. Must be finite and not negative.
  * @return The filtered signal, of the same length as @p input.
  * @throws InvalidSizeException if @p input is empty, @p sample_rate is not
- *         positive, or a cutoff is outside its admissible range. NaN values
- *         are rejected.
+ *         positive, a cutoff is outside its admissible range, or @p transition
+ *         is negative or not finite. NaN values are rejected.
  */
 template<std::floating_point T>
 [[nodiscard]] std::vector<T> filter_real(std::span<const T> input,
                                          T sample_rate,
                                          FilterType type,
                                          T cutoff_low,
-                                         T cutoff_high = T{0}) {
+                                         T cutoff_high = T{0},
+                                         T transition = T{0}) {
     if (input.empty())
         throw InvalidSizeException("filter_real: input must not be empty");
     if (!(sample_rate > T{0}))
@@ -136,6 +196,7 @@ template<std::floating_point T>
 
     const T nyquist = sample_rate / T{2};
     detail::validate_mask("filter_real", type, nyquist, "fs/2", cutoff_low, cutoff_high);
+    detail::validate_transition("filter_real", transition);
 
     const std::size_t n = input.size();
     RealFFTPlan<T> plan(n, Normalization::Inverse);
@@ -146,8 +207,11 @@ template<std::floating_point T>
     const T bin_width = sample_rate / static_cast<T>(n);
     for (std::size_t k = 0; k < spectrum.size(); ++k) {
         const T f = static_cast<T>(k) * bin_width;
-        if (!detail::keep_frequency(type, f, cutoff_low, cutoff_high))
+        const T gain = detail::mask_gain(type, f, cutoff_low, cutoff_high, transition);
+        if (gain == T{0})
             spectrum[k] = std::complex<T>{T{0}, T{0}};
+        else if (gain != T{1})
+            spectrum[k] *= gain;
     }
 
     std::vector<T> output(n);
@@ -161,8 +225,10 @@ template<std::floating_point T>
                                          T sample_rate,
                                          FilterType type,
                                          T cutoff_low,
-                                         T cutoff_high = T{0}) {
-    return filter_real(std::span<const T>(input), sample_rate, type, cutoff_low, cutoff_high);
+                                         T cutoff_high = T{0},
+                                         T transition = T{0}) {
+    return filter_real(std::span<const T>(input), sample_rate, type, cutoff_low, cutoff_high,
+                       transition);
 }
 
 /**
@@ -185,9 +251,12 @@ template<std::floating_point T>
  * @param cutoff_low  Lower cutoff in cycles per pixel, in [0, sqrt(0.5)].
  * @param cutoff_high Upper cutoff for BandPass and BandStop, in [cutoff_low, sqrt(0.5)].
  *                    Ignored by the other types.
+ * @param transition  Width of the raised-cosine transition band around each cutoff,
+ *                    in cycles per pixel. Zero (default) gives the brick-wall mask.
  * @return The filtered plane, row-major, of the same size as @p input.
  * @throws InvalidSizeException if a dimension is zero, @p input does not hold
- *         rows*cols samples, or a cutoff is outside its admissible range.
+ *         rows*cols samples, a cutoff is outside its admissible range, or
+ *         @p transition is negative or not finite.
  */
 template<std::floating_point T>
 [[nodiscard]] std::vector<T> filter_real_2d(std::span<const T> input,
@@ -195,7 +264,8 @@ template<std::floating_point T>
                                             std::size_t cols,
                                             FilterType type,
                                             T cutoff_low,
-                                            T cutoff_high = T{0}) {
+                                            T cutoff_high = T{0},
+                                            T transition = T{0}) {
     const Shape<2> shape({rows, cols}); // throws if a dimension is zero
     if (input.size() != shape.element_count())
         throw InvalidSizeException("filter_real_2d: input must hold rows*cols samples");
@@ -203,29 +273,34 @@ template<std::floating_point T>
     // Largest radius of a bin: the corner (0.5, 0.5) of an even-sized plane.
     detail::validate_mask("filter_real_2d", type, std::sqrt(T{0.5}), "sqrt(0.5)",
                           cutoff_low, cutoff_high);
+    detail::validate_transition("filter_real_2d", transition);
 
-    std::vector<std::complex<T>> plane(input.size());
-    for (std::size_t i = 0; i < input.size(); ++i)
-        plane[i] = std::complex<T>{input[i], T{0}};
-
-    auto spectrum = forward_2d(std::span<const std::complex<T>>(plane), rows, cols);
+    // Real plane: only the non-redundant half of the spectrum is computed and masked.
+    // The radial mask is symmetric under kx -> cols-kx and ky -> rows-ky, so the bins
+    // kx = 0 .. cols/2 carry the same radii as the full spectrum.
+    RealFFTPlanND<T, 2> plan(shape, Normalization::Inverse);
+    const std::size_t half = plan.spectrum_shape().extent(1);
+    std::vector<std::complex<T>> spectrum(plan.spectrum_size());
+    plan.execute_forward(input.data(), spectrum.data());
 
     const T inv_rows = T{1} / static_cast<T>(rows);
     const T inv_cols = T{1} / static_cast<T>(cols);
     for (std::size_t ky = 0; ky < rows; ++ky) {
         const T fy = static_cast<T>(std::min(ky, rows - ky)) * inv_rows;
-        for (std::size_t kx = 0; kx < cols; ++kx) {
+        for (std::size_t kx = 0; kx < half; ++kx) {
             const T fx = static_cast<T>(std::min(kx, cols - kx)) * inv_cols;
             const T radius = std::sqrt(fx * fx + fy * fy);
-            if (!detail::keep_frequency(type, radius, cutoff_low, cutoff_high))
-                spectrum[ky * cols + kx] = std::complex<T>{T{0}, T{0}};
+            const T gain = detail::mask_gain(type, radius, cutoff_low, cutoff_high, transition);
+            auto& bin = spectrum[ky * half + kx];
+            if (gain == T{0})
+                bin = std::complex<T>{T{0}, T{0}};
+            else if (gain != T{1})
+                bin *= gain;
         }
     }
 
-    auto back = inverse_2d(std::span<const std::complex<T>>(spectrum), rows, cols);
     std::vector<T> output(input.size());
-    for (std::size_t i = 0; i < output.size(); ++i)
-        output[i] = back[i].real();
+    plan.execute_inverse(spectrum.data(), output.data());
     return output;
 }
 
@@ -236,8 +311,10 @@ template<std::floating_point T>
                                             std::size_t cols,
                                             FilterType type,
                                             T cutoff_low,
-                                            T cutoff_high = T{0}) {
-    return filter_real_2d(std::span<const T>(input), rows, cols, type, cutoff_low, cutoff_high);
+                                            T cutoff_high = T{0},
+                                            T transition = T{0}) {
+    return filter_real_2d(std::span<const T>(input), rows, cols, type, cutoff_low, cutoff_high,
+                          transition);
 }
 
 } // namespace Spectrum
