@@ -1053,6 +1053,35 @@ void test_kaiser_and_batch() {
             plan.execute_batch(std::span<const double>(x.data(), n), std::span<double>(out), count, ws);
         }));
     }
+
+    // Threaded batch: identical to the sequential batch for every thread count, including
+    // counts that do not divide evenly and thread counts above the number of records.
+    {
+        constexpr std::size_t n = 333;
+        Spectrum::FilterPlan<double> plan(n, fs, Spectrum::FilterType::BandPass, 40.0, 55.0, 40.0,
+                                          Spectrum::EdgeMode::Reflect);
+        for (const std::size_t count : {std::size_t{1}, std::size_t{7}, std::size_t{64}}) {
+            const auto x = real_input(n * count, 11u);
+            auto ws = plan.make_workspace();
+            std::vector<double> seq(n * count);
+            plan.execute_batch(std::span<const double>(x), std::span<double>(seq), count, ws);
+            for (const unsigned threads : {0u, 1u, 2u, 3u, 4u, 16u}) {
+                std::vector<double> par(n * count, -1.0);
+                plan.execute_batch(std::span<const double>(x), std::span<double>(par), count, threads);
+                EXT_CHECK(par == seq);
+            }
+        }
+
+        // Zero records: no work, no error. A short span is rejected before any thread starts.
+        std::vector<double> none;
+        plan.execute_batch(std::span<const double>{}, std::span<double>{}, 0, 4u);
+        EXT_CHECK(none.empty());
+        const auto x = real_input(n * 3, 12u);
+        std::vector<double> bad(n * 3 - 1);
+        EXT_CHECK(rejects([&] {
+            plan.execute_batch(std::span<const double>(x), std::span<double>(bad), 3, 4u);
+        }));
+    }
 }
 
 int main() {

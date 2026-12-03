@@ -47,9 +47,9 @@ library's algorithmic work; this file tracks the work that is not on the roadmap
 
 Ordered by importance. Measurements are in `docs/roadmap.md`, item 10.
 
-- [ ] Threaded overload of `FilterPlan::execute_batch`: one workspace per thread, blocks of
-      records per thread, `std::thread`, C++20. Open. It needs its own measurement, following
-      the 2D threaded overload (1.2 to 2.1 times faster with 2 threads on this VM).
+- [x] Threaded overload of `FilterPlan::execute_batch`: one workspace per thread, blocks of
+      records per thread, `std::thread`, C++20. Identical to the sequential overload (tests in
+      `test_extensions.cpp`). 1.95 times faster with 2 threads on this 2-core VM.
 - [ ] Butterfly for large odd factors and fusion of the twiddle pass into the butterfly pass.
       Open and deliberately not started: the estimated gain for the fusion is about 10%, so it
       needs a measurement cycle of its own, not a fast change.

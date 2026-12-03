@@ -47,10 +47,12 @@
 #include <concepts>
 #include <cstddef>
 #include <cstdint>
+#include <exception>
 #include <limits>
 #include <numbers>
 #include <span>
 #include <string>
+#include <thread>
 #include <vector>
 
 #include "exceptions.hpp"
@@ -388,6 +390,79 @@ public:
             throw InvalidSizeException("FilterPlan::execute_batch: spans must hold count * size() samples");
         for (std::size_t r = 0; r < count; ++r)
             execute(in.subspan(r * size_, size_), out.subspan(r * size_, size_), ws);
+    }
+
+    /**
+     * @brief Filters @p count consecutive records on several threads.
+     *
+     * The records are split into contiguous blocks, one per thread. The plan is
+     * immutable, so the threads share it without locking; each thread makes its own
+     * workspace with make_workspace(). The result is identical to the sequential
+     * overload, record by record.
+     *
+     * @param in      count * size() samples; must not overlap @p out.
+     * @param out     count * size() samples.
+     * @param count   Number of records; zero does nothing.
+     * @param threads Number of threads. Zero uses std::thread::hardware_concurrency(),
+     *                or 1 if that is unknown. Values above @p count are reduced to @p count.
+     * @throws InvalidSizeException as the sequential overload. If a worker throws, the
+     *         first exception is rethrown after all threads have finished.
+     */
+    void execute_batch(std::span<const T> in, std::span<T> out, std::size_t count,
+                       unsigned threads) const {
+        if (count != 0 && size_ > std::numeric_limits<std::size_t>::max() / count)
+            throw InvalidSizeException("FilterPlan::execute_batch: count * size() overflows");
+        const std::size_t total = count * size_;
+        if (in.size() != total || out.size() != total)
+            throw InvalidSizeException("FilterPlan::execute_batch: spans must hold count * size() samples");
+        if (count == 0)
+            return;
+
+        if (threads == 0) {
+            threads = std::thread::hardware_concurrency();
+            if (threads == 0)
+                threads = 1;
+        }
+        if (threads > count)
+            threads = static_cast<unsigned>(count);
+        if (threads == 1) {
+            Workspace<T> ws = make_workspace();
+            execute_batch(in, out, count, ws);
+            return;
+        }
+
+        std::vector<std::exception_ptr> errors(threads);
+        auto run_block = [&](unsigned t) {
+            const std::size_t begin = count * t / threads;
+            const std::size_t end = count * (t + 1) / threads;
+            try {
+                Workspace<T> ws = make_workspace();
+                execute_batch(in.subspan(begin * size_, (end - begin) * size_),
+                              out.subspan(begin * size_, (end - begin) * size_),
+                              end - begin, ws);
+            } catch (...) {
+                errors[t] = std::current_exception();
+            }
+        };
+
+        std::vector<std::thread> workers;
+        workers.reserve(threads - 1);
+        try {
+            for (unsigned t = 1; t < threads; ++t)
+                workers.emplace_back(run_block, t);
+        } catch (...) {
+            // Thread creation failed: finish the blocks that did start, then report.
+            run_block(0);
+            for (auto& w : workers)
+                w.join();
+            throw;
+        }
+        run_block(0);
+        for (auto& w : workers)
+            w.join();
+        for (const auto& e : errors)
+            if (e)
+                std::rethrow_exception(e);
     }
 
     /**
