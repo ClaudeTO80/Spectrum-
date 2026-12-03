@@ -31,6 +31,9 @@ Implemented:
 - Caller-owned workspaces for allocation-free execution.
 - Batch execution, sequential or on several threads.
 - Multidimensional complex transforms, ranks 1 to 3 (and any rank in the template).
+- Real-to-complex transforms in 1D and N-D, which store the non-redundant half of the spectrum.
+- In-place transforms in 1D and N-D.
+- Transition bands in the filters, to reduce the ringing of brick-wall masks.
 
 Not yet implemented: explicit SIMD kernels (see the roadmap for the evaluation). See [docs/roadmap.md](docs/roadmap.md).
 
@@ -86,7 +89,10 @@ Normalization options:
 | `Inverse` (default) | no scaling | divide by N |
 | `Ortho` | divide by √N | divide by √N |
 
-Input and output buffers must not overlap. In-place execution is not supported yet.
+Input and output buffers must not overlap, except in `execute_inplace`, which takes one
+buffer and overwrites it. That overload copies the input to scratch memory first:
+the overload without a workspace allocates `size() + workspace_size()` elements on each
+call, and the overload with a `Workspace` reuses that memory.
 
 ### Batch execution
 
@@ -120,6 +126,20 @@ The library links `Threads` on both targets. On 2 cores, two threads gave speedu
 `Spectrum::FFTPlanND<T, Rank>` transforms a row-major grid of any rank. Each axis is a
 1D transform, and the normalization is applied once over all elements. Explicit
 instantiations exist for ranks 1, 2 and 3, and both precisions.
+
+`Spectrum::RealFFTPlanND<T, Rank>` transforms a real grid. The spectrum has the same rank,
+with the last extent replaced by `N/2 + 1`; the other bins follow from Hermitian symmetry.
+The transform is separable: each row is transformed with a real 1D plan, then the other
+axes with complex 1D transforms on the halved grid. The result equals the first half of
+`FFTPlanND` on the same grid, and costs about half the time and memory. The simple API
+offers `forward_real_2d` and `inverse_real_2d` for 2D planes.
+
+```cpp
+Spectrum::RealFFTPlanND<double, 2> plan(Spectrum::Shape<2>({rows, cols}));
+std::vector<double> plane(rows * cols);                 // real input
+std::vector<std::complex<double>> half(plan.spectrum_size());
+plan.execute_forward(plane.data(), half.data());        // rows x (cols/2 + 1) bins
+```
 
 ```cpp
 #include <fft/fft.hpp>
@@ -199,27 +219,67 @@ The mask types are `LowPass` (keeps `f <= cutoff_low`), `HighPass` (keeps `f > c
 `BandPass` (keeps `cutoff_low <= f <= cutoff_high`) and `BandStop` (its complement).
 A low-pass and a high-pass with the same cutoff sum to the input.
 
-The mask is brick-wall, so a sinusoid that does not complete an integer number of cycles
-over the record leaks into neighbouring bins, and sharp cutoffs produce ringing. A tone
-with an integer number of cycles over the record is separated exactly.
+With the default `transition = 0` the mask is brick-wall, so a sinusoid that does not
+complete an integer number of cycles over the record leaks into neighbouring bins, and
+sharp cutoffs produce ringing. A tone with an integer number of cycles over the record
+is separated exactly.
+
+The optional `transition` argument replaces each step with a raised-cosine edge of that
+total width, centred on the cutoff. The gain falls smoothly from 1 to 0 across it, and
+is 0.5 at the cutoff itself. Low-pass and high-pass with the same transition still sum to
+the input. The argument is accepted by `filter_real` (in the cutoffs' unit) and by
+`filter_real_2d` (in cycles per pixel).
+
+```cpp
+// 60 Hz transition centred on 100 Hz
+auto soft = Spectrum::filter_real(noisy, fs, Spectrum::FilterType::LowPass, 100.0, 0.0, 60.0);
+```
+
+Measured on a rectangular pulse of 400 samples at fs = 1000 Hz, low-pass at 100 Hz:
+the peak of the output is 1.0867 with the brick-wall mask and 1.078 with a 60 Hz
+transition. The reduction is real but modest: the peak still overshoots by about 8%.
+A 100 Hz tone with an integer number of cycles, low-passed at a 100 Hz cutoff with a
+20 Hz transition, comes out at amplitude 0.5 (error below 10⁻⁹), as the gain at the cutoff
+predicts.
 
 For 2D planes (row-major, grayscale images), `Spectrum::filter_real_2d` applies the same
 four masks with a radial frequency in cycles per pixel. The cutoffs lie in `[0, sqrt(0.5)]`,
-the largest radius of the spectrum.
+the largest radius of the spectrum. It uses the real 2D transform and masks only the
+non-redundant half of the spectrum, which is exact for a radial mask.
 
 ### Image cleaning
 
 `examples/image_clean.cpp` loads an image with stb, filters each colour channel with
-`filter_real_2d` and saves the result. Alpha channels are left unchanged.
+`filter_real_2d` in single precision and saves the result. Alpha channels are left unchanged.
 
 ```sh
 fft_image_clean noisy.png cleaned.png lowpass 0.1
 fft_image_clean photo.jpg  out.png     bandstop 0.2 0.4
+fft_image_clean scan16.png cleaned.pfm lowpass 0.1 --transition 0.02
 ```
 
-The output format follows the extension (`.png`, `.jpg`/`.jpeg`, `.bmp`). stb is vendored
-in `3dParty/stb` with its provenance in `3dParty/README.md`. The library itself does not
-depend on stb.
+Input: PNG (8 and 16 bit), JPEG, BMP, TGA, GIF, PSD, PIC, PNM and HDR. 16-bit files are
+read with `stbi_load_16` and converted to floats in [0, 1]. `stbi_loadf` is not used for
+them, because it reduces 16-bit PNG to 8 bits.
+
+Output, chosen by the extension:
+
+| Extension | Samples | Notes |
+|---|---|---|
+| `.png`, `.jpg`, `.jpeg`, `.bmp` | 8-bit | clamped to [0, 1] and rounded to 256 levels |
+| `.pfm` | 32-bit float | exact and unclamped; 1 or 3 channels |
+| `.hdr` | RGBE | stb's Radiance writer keeps an 8-bit mantissa per channel |
+
+stb has no 16-bit PNG writer, so 16-bit output is not offered. Use `.pfm` when the
+precision matters.
+
+Check: a 16-bit PNG with constant value 12345 passed through a low-pass comes out as
+0.188372612–0.188372657 in the PFM, against 0.188372627 expected in float32 (error about
+3·10⁻⁸, the rounding of the transform). Reading the same value at 8 bits would give
+0.188235294.
+
+stb is vendored in `3dParty/stb` with its provenance in `3dParty/README.md`. The library
+itself does not depend on stb.
 
 ### Workspace
 
