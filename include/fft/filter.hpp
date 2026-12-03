@@ -367,6 +367,30 @@ public:
     }
 
     /**
+     * @brief Filters @p count consecutive records with one workspace.
+     *
+     * Record r occupies samples [r * size(), (r + 1) * size()) of both spans. The
+     * records are processed in order on the calling thread, so the call performs no
+     * heap allocation once @p ws is large enough (see make_workspace()).
+     *
+     * @param in    count * size() samples; must not overlap @p out.
+     * @param out   count * size() samples.
+     * @param count Number of records; zero does nothing.
+     * @param ws    Workspace, reused for every record.
+     * @throws InvalidSizeException if a span does not hold count * size() samples.
+     */
+    void execute_batch(std::span<const T> in, std::span<T> out, std::size_t count,
+                       Workspace<T>& ws) const {
+        if (count != 0 && size_ > std::numeric_limits<std::size_t>::max() / count)
+            throw InvalidSizeException("FilterPlan::execute_batch: count * size() overflows");
+        const std::size_t total = count * size_;
+        if (in.size() != total || out.size() != total)
+            throw InvalidSizeException("FilterPlan::execute_batch: spans must hold count * size() samples");
+        for (std::size_t r = 0; r < count; ++r)
+            execute(in.subspan(r * size_, size_), out.subspan(r * size_, size_), ws);
+    }
+
+    /**
      * @brief Filters one record, allocating the workspace internally.
      * @return The filtered record, of size() samples.
      */
