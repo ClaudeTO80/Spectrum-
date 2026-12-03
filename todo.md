@@ -1,41 +1,49 @@
 # Open tasks
 
 Status as of 2026-12-03. The roadmap in [docs/roadmap.md](docs/roadmap.md) covers the
-library's algorithmic work; this file tracks the items that are open right now.
+library's algorithmic work; this file tracks the work that is not on the roadmap.
 
 ## CI
 
-- [ ] Run the `mingw` job on GitHub and fix what it reports. It has not been run yet, and
-      there is no MinGW toolchain on the development machine.
-- [ ] Run the `sanitizers` job with Clang. The local Clang install has no AddressSanitizer
-      runtime, so this configuration has not been built.
-- [ ] Review the two `clang-analyzer-core.DivideZero` reports in `src/fft_plan.cpp`
-      (around lines 743 and 780). They look like false positives: the denominators are
-      non-zero by construction. Confirm, or add a guard that makes the intent explicit.
-- [ ] Decide whether `bugprone-easily-swappable-parameters` should block the static
-      analysis job. It is excluded for now; it reports `powmod` and the mixed-radix
-      helpers.
-- [ ] Decide whether `misc-no-recursion` should be enabled. It is excluded because the
-      mixed-radix and Bluestein paths recurse on purpose.
-- [ ] Open a pull request for `ci/mingw-sanitizers-static-analysis` and merge it.
+- [x] `mingw` job: passes on GitHub (runs 47061564490 on `ci/mingw-sanitizers-static-analysis`
+      and 47063826007 on `tests/real-valued-nd`).
+- [x] `sanitizers` job with Clang: passes on GitHub, same runs. The local Clang has no
+      AddressSanitizer runtime, so GitHub is the only place it has been built.
+- [x] Review of the two `clang-analyzer-core.DivideZero` reports in `src/fft_plan.cpp`:
+      false positives. The FFTPlan constructor rejects length 0 (line 700), so the divisions
+      at lines 743 and 780 have a non-zero denominator. No code change.
+- [x] `bugprone-easily-swappable-parameters`: stays excluded from the blocking step. It is a
+      style check, and it reports parameters that are correctly ordered (for example
+      `powmod`). Revisit only if the parameter lists are reordered for other reasons.
+- [x] `misc-no-recursion`: stays excluded. The mixed-radix and Bluestein paths recurse on
+      purpose, and the check would flag every one of them.
+- [ ] Pull request #7 (`ci/mingw-sanitizers-static-analysis` into `main`) is open, not
+      merged. Merge after review.
 
 ## Tests
 
 - [ ] Decide whether 2D and 3D need a real-to-complex plan type. The library has
-      `RealFFTPlan` for 1D only. For 2D and 3D, real input goes through `FFTPlanND`, which is
-      verified by the tests but does not save work. This is a library feature, not a test.
-- [ ] Reduce the cost of the reference DFT in `tests/test_stress.cpp` (`sampled_dft`). It
-      uses `long double` trigonometry and is about a fifth of the stress-test run time. It
-      does not change the reported library timings.
-- [ ] Profile `fft_filter_stress_tests`. Only `fft_stress_tests` has been profiled so far.
-- [ ] Profile at line level (for example with `valgrind --tool=callgrind`). gprof cannot
-      separate inlined kernels inside `FFTPlan<double>::execute`.
-- [ ] Find out why the 1D mixed-radix inverse is faster than the forward transform on the
-      same length (1000000: forward about 178 ms, inverse about 116 ms). It may be a warm-up
-      effect; this is not confirmed.
+      `RealFFTPlan` for 1D only. This is a library feature, not a test, and needs a decision
+      before any work.
+- [x] Reduce the cost of the reference DFT (`sampled_dft` in `tests/test_stress.cpp`). It now
+      builds one twiddle table per axis instead of computing sine and cosine for each
+      element. The bin errors match the previous values to within numerical noise. The
+      stress run went from about 21 seconds to about 15 (single runs on a shared machine).
+- [x] Profile `fft_filter_stress_tests` with gprof. The library dominates: about 53% in
+      `FFTPlan<double>::execute` and about 15% in `mixed_radix_rec`. No reducible overhead
+      is visible in the test code.
+- [x] Line-level profile with callgrind (Bluestein, length 999983). About a third of the
+      instructions are `std::complex` arithmetic inside `execute`. Sine and cosine account
+      for about 31% of the instructions, but they run in the plan constructor, outside the
+      timed execution. No library change: the result is a candidate for a future
+      optimisation, not a bug.
+- [x] 1D mixed-radix forward and inverse asymmetry: not reproducible. Over 25 alternating
+      repetitions after warm-up, the medians are 110.7 ms forward and 111.7 ms inverse. In
+      four fresh processes the first forward and first inverse calls showed no consistent
+      difference. The earlier 178 ms and 116 ms came from single measurements and are
+      treated as noise.
 
 ## Documentation
 
-- [ ] Fix the garbled sentence in `docs/roadmap.md`, item 7 (SIMD): "MSVC build paths and an
-      MSVC build" repeats itself.
-- [ ] Keep this file and the roadmap in step when a task is finished.
+- [x] Fixed the garbled sentence in `docs/roadmap.md`, item 7 (SIMD).
+- [ ] Ongoing: keep this file and the roadmap in step when a task is finished.

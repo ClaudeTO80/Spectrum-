@@ -287,7 +287,7 @@ The test suite has four executables:
 - `fft_filter_stress_tests`: low-pass filters on large 1D signals (up to 2^22 samples) and
   2D images (2048x1536). Built with the stress tests.
 
-The stress tests take about 21 seconds in a Release build on the development machine.
+The stress tests take about 15 seconds in a Release build on the development machine.
 
 ### Continuous integration
 

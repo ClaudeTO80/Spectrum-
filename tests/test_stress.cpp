@@ -152,24 +152,36 @@ std::size_t linear_index(const std::array<std::size_t, R>& dims, const std::arra
 /**
  * @brief Forward DFT value at one multi-index, computed directly in O(N).
  *
- * The phase is reduced modulo one full turn per axis before the trigonometric
- * call, which keeps the long double argument small even for large N.
+ * The exponential factorises over the axes, so each axis gets a table of
+ * exp(-2 pi i j k_d / n_d), one entry per index j. The table costs sum(n_d)
+ * trigonometric calls, instead of one per element, and the phase is reduced
+ * modulo one full turn before each call.
  */
 template <class T, std::size_t R>
 cld sampled_dft(std::span<const std::complex<T>> x, const std::array<std::size_t, R>& dims,
                 const std::array<std::size_t, R>& k) {
+    std::array<std::vector<cld>, R> twiddle;
+    for (std::size_t d = 0; d < R; ++d) {
+        twiddle[d].resize(dims[d]);
+        for (std::size_t j = 0; j < dims[d]; ++j) {
+            const std::size_t m = (j * k[d]) % dims[d];
+            const long double angle = -2.0L * std::numbers::pi_v<long double> *
+                                      static_cast<long double>(m) /
+                                      static_cast<long double>(dims[d]);
+            twiddle[d][j] = cld(std::cos(angle), std::sin(angle));
+        }
+    }
+
     cld acc = 0;
     for (std::size_t lin = 0; lin < x.size(); ++lin) {
         std::size_t rest = lin;
-        long double turns = 0;
+        cld w = 1;
         for (std::size_t d = R; d-- > 0;) {
             const std::size_t idx = rest % dims[d];
             rest /= dims[d];
-            turns += static_cast<long double>((idx * k[d]) % dims[d]) /
-                     static_cast<long double>(dims[d]);
+            w *= twiddle[d][idx];
         }
-        const long double angle = -2.0L * std::numbers::pi_v<long double> * turns;
-        acc += cld(x[lin].real(), x[lin].imag()) * cld(std::cos(angle), std::sin(angle));
+        acc += cld(x[lin].real(), x[lin].imag()) * w;
     }
     return acc;
 }
