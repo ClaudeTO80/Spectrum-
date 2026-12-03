@@ -74,3 +74,37 @@ Status as of 0.1.0.
    16-22 ns per element with blocking against 24-32 without (five alternating runs,
    faster in every pair). 3D 64x64x64 is about 10% faster by median (19 against 21 ns per
    element, thirteen alternating runs), within a noisy range. Block size and the 3D case are not tuned further.
+10. Filters: edge handling and reusable plans: **done** for the offline (whole-record) case.
+    - `EdgeMode::Zero` and `EdgeMode::Reflect` pad each axis by N/2 per side before
+      filtering and crop the result (`filter_real`, `filter_real_2d`). Default is
+      `Periodic`, so existing output is unchanged. Measured edge error (N=1000, low-pass
+      100 Hz, sin 47.3 Hz): 0.586 periodic, 0.317 reflect, 0.397 zero. For a ramp: 0.400
+      periodic, 0.001 reflect. For an oscillating signal the gain is smaller, and zero can
+      be better. The padded transform costs about 2.7 times the periodic one.
+    - `FilterPlan` and `FilterPlan2D` precompute the transform and the mask. Measured at
+      N=4096, periodic, double: 110 us per call one-shot, 46 us per call with a reused plan.
+    - Done: `StreamFilter`, a causal FIR with overlap-add, designed from the same mask
+      (Hann window, delay (taps-1)/2). Checked against the direct convolution to about
+      1e-15 for taps 3, 31, 255 and several block sizes and chunkings. It is an
+      approximation of `filter_real`, not an identical result. Measured: 90 Hz tone within
+      0.1% in the pass band, 300 Hz tone about 130 dB down, 0.9 ms per 44100 samples at
+      255 taps.
+    - Done: cutoff tolerance. A cutoff equal to a bin frequency kept or dropped the bin
+      depending on rounding (76 of 3899 double, 116 of 3899 float cases). Now the masks
+      use a tolerance of 16 eps fs/2, and the four masks remain exact complements.
+    - Not done: window choice (only Hann) and a Kaiser or design by specification of the
+      stop-band attenuation. Leakage inside the band of `filter_real` from non-integer cycles
+      is not reduced by padding; a window would be needed there too.
+11. Documentation and repository status: **done**, except the repository metadata.
+    - Examples added: `filter_edges` (non-periodic signal with each edge mode, and plan
+      reuse) and `stream_filter` (chunked input, delay compensation). Both built with
+      `FFT_BUILD_EXAMPLES`, warnings clean; the output matches the measurements above.
+    - CI: the `coverage` job of `main` runs and its "Upload to Codecov" step succeeds
+      (run 47071965717 and the runs before it). The badge therefore points to real uploads.
+      I cannot see the Codecov dashboard, so the percentage shown there is not verified here.
+    - Not done: repository description and topics. The session's proxy refuses repository
+      settings writes (HTTP 403). Suggested description and topics are in the note below.
+      Suggested description: "Spectrum++: C++20 Fourier transforms (1D, 2D, 3D; real;
+      Bluestein, Rader, mixed-radix) with frequency filters, edge modes, transition bands
+      and streaming FIR." Suggested topics: fft, fourier-transform, signal-processing, cpp20,
+      cmake, image-processing, dsp.

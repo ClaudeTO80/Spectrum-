@@ -6,17 +6,19 @@
  *        (for example grayscale images): forward transform, spectral mask,
  *        inverse transform.
  *
- * The filters keep or remove whole spectrum bins.
+ * The filters keep or attenuate whole spectrum bins.
  *
- * 1D: bin k, for k = 0 .. N/2, of an N-sample record sampled at rate fs is
- * associated with frequency f_k = k * fs / N (see filter_real).
+ * 1D: bin k, for k = 0 .. M/2, of an M-sample record sampled at rate fs is
+ * associated with frequency f_k = k * fs / M (see FilterPlan). M is the length
+ * of the record after edge padding, which equals N for EdgeMode::Periodic.
  *
  * 2D: bin (ky, kx) of a rows x cols plane is associated with the radial
  * frequency r = sqrt(fx^2 + fy^2), where fx = min(kx, cols-kx) / cols and
  * fy = min(ky, rows-ky) / rows, measured in cycles per pixel
- * (see filter_real_2d).
+ * (see FilterPlan2D).
  *
- * Two limitations follow from the mask being brick-wall (ideal):
+ * Two limitations follow from the mask being brick-wall (ideal) unless a
+ * transition band is given:
  *  - a sinusoid whose frequency is not an integer multiple of the bin spacing
  *    spreads over neighbouring bins (spectral leakage), so part of its energy
  *    can be removed or kept on the wrong side of a cutoff;
@@ -25,11 +27,18 @@
  * A sinusoid with an integer number of cycles over the record is separated
  * exactly.
  *
- * The second limitation can be reduced with a transition band: a raised-cosine
- * edge of width `transition` replaces the step at each cutoff, and the gain
- * falls smoothly from 1 to 0 across it. The cutoff itself sits at the middle of
- * the transition, where the gain is 0.5. With transition = 0 the mask is the
- * brick-wall mask described above, and the output is unchanged.
+ * The transition band reduces the second limitation: a raised-cosine edge of
+ * width `transition` replaces the step at each cutoff, and the gain falls
+ * smoothly from 1 to 0 across it. The cutoff sits at the middle of the
+ * transition, where the gain is 0.5. With transition = 0 the mask is the
+ * brick-wall mask described above.
+ *
+ * A third limitation is specific to the discrete transform: it treats the
+ * record as periodic. When the first and last samples differ, the seam creates
+ * a discontinuity that leaks across the whole spectrum and shows up as large
+ * errors at both ends of the record. EdgeMode::Zero and EdgeMode::Reflect pad
+ * the record before filtering to move that seam outside the signal, and crop
+ * the result afterwards.
  */
 
 #include <algorithm>
@@ -50,6 +59,7 @@
 #include "shape.hpp"
 #include "simple.hpp"
 #include "types.hpp"
+#include "workspace.hpp"
 
 namespace Spectrum {
 
@@ -67,22 +77,52 @@ enum class FilterType : std::uint8_t {
     BandStop  ///< Keeps f < cutoff_low or f > cutoff_high.
 };
 
+/**
+ * @brief How the record is extended beyond its ends before filtering.
+ *
+ * Padding adds N/2 samples on each side of each axis (so the transform length
+ * is about 2N), and the output is cropped back to the input size.
+ */
+enum class EdgeMode : std::uint8_t {
+    Periodic, ///< No padding: the record is treated as one period. Exact for signals with an integer number of cycles; default.
+    Zero,     ///< Pad with zeros. Removes the seam, but a non-zero edge becomes a step.
+    Reflect   ///< Pad by whole-sample symmetric reflection. Keeps the signal continuous at the seam. Strongest for signals with a trend or an offset (a ramp: edge error about 400 times smaller than Periodic in a test); for an oscillating signal the gain is smaller, and Zero can be better.
+};
+
 namespace detail {
 
 /**
- * @brief Whether a frequency @p f survives the mask of the given type.
+ * @brief Tolerance on the comparison of a bin frequency with a cutoff.
+ *
+ * Bin frequencies are computed as k * step, which carries a rounding error of a few
+ * units in the last place of the largest frequency involved. Without a tolerance, a
+ * cutoff equal to a bin frequency could fall on either side of it depending on that
+ * rounding. The tolerance is 16 units of machine epsilon times @p scale, where
+ * @p scale is the largest frequency of the axis (fs/2 in 1D, sqrt(0.5) in 2D).
  */
 template<std::floating_point T>
-[[nodiscard]] constexpr bool keep_frequency(FilterType type, T f, T lo, T hi) noexcept {
+[[nodiscard]] constexpr T cutoff_tolerance(T scale) noexcept {
+    return T{16} * std::numeric_limits<T>::epsilon() * scale;
+}
+
+/**
+ * @brief Whether a frequency @p f survives the mask of the given type.
+ *
+ * The four masks are exact complements for every @p tol: LowPass keeps f <= lo + tol and
+ * HighPass keeps f > lo + tol; BandPass keeps [lo - tol, hi + tol] and BandStop keeps the
+ * rest.
+ */
+template<std::floating_point T>
+[[nodiscard]] constexpr bool keep_frequency(FilterType type, T f, T lo, T hi, T tol) noexcept {
     switch (type) {
     case FilterType::LowPass:
-        return f <= lo;
+        return f <= lo + tol;
     case FilterType::HighPass:
-        return f > lo;
+        return f > lo + tol;
     case FilterType::BandPass:
-        return f >= lo && f <= hi;
+        return f >= lo - tol && f <= hi + tol;
     case FilterType::BandStop:
-        return f < lo || f > hi;
+        return f < lo - tol || f > hi + tol;
     }
     return false;
 }
@@ -127,9 +167,9 @@ template<std::floating_point T>
  * raised-cosine edge of total width @p transition centred on the cutoff.
  */
 template<std::floating_point T>
-[[nodiscard]] T mask_gain(FilterType type, T f, T lo, T hi, T transition) noexcept {
+[[nodiscard]] T mask_gain(FilterType type, T f, T lo, T hi, T transition, T tol) noexcept {
     if (!(transition > T{0}))
-        return keep_frequency(type, f, lo, hi) ? T{1} : T{0};
+        return keep_frequency(type, f, lo, hi, tol) ? T{1} : T{0};
 
     const T half = transition / T{2};
     const T rising_lo = raised_cosine_step(f, lo, half);
@@ -156,14 +196,335 @@ void validate_transition(const char* who, T transition) {
         throw InvalidSizeException(std::string(who) + ": transition width must be finite and >= 0");
 }
 
+/// Samples added on each side of an axis of length @p n.
+[[nodiscard]] constexpr std::size_t edge_pad(EdgeMode edge, std::size_t n) noexcept {
+    return edge == EdgeMode::Periodic ? std::size_t{0} : n / 2;
+}
+
+/// Length of an axis of length @p n after padding; throws if n is zero.
+[[nodiscard]] inline std::size_t padded_length(std::size_t n, EdgeMode edge) {
+    if (n == 0)
+        throw InvalidSizeException("filter: axis length must be greater than zero");
+    return n + 2 * edge_pad(edge, n);
+}
+
+/**
+ * @brief Source sample for position @p j of an axis of length @p n, where @p j may lie
+ *        outside [0, n) because of padding.
+ * @return Index in [0, n), or -1 if the sample is zero (EdgeMode::Zero).
+ */
+[[nodiscard]] constexpr std::ptrdiff_t source_index(EdgeMode edge, std::ptrdiff_t j,
+                                                    std::ptrdiff_t n) noexcept {
+    if (j >= 0 && j < n)
+        return j;
+    switch (edge) {
+    case EdgeMode::Periodic: {
+        std::ptrdiff_t m = j % n;
+        return m < 0 ? m + n : m;
+    }
+    case EdgeMode::Zero:
+        return -1;
+    case EdgeMode::Reflect: {
+        if (n == 1)
+            return 0;
+        const std::ptrdiff_t period = 2 * (n - 1); // whole-sample symmetric reflection
+        std::ptrdiff_t m = j % period;
+        if (m < 0)
+            m += period;
+        return m < n ? m : period - m;
+    }
+    }
+    return -1;
+}
+
 } // namespace detail
+
+/**
+ * @brief Reusable 1D filter: the length-dependent work (transform plan and mask) is
+ *        done once, so repeated filtering of records of the same length is cheaper.
+ *
+ * The plan is immutable after construction and may be shared between threads. Each
+ * thread must use its own input and output buffers and its own Workspace.
+ *
+ * @tparam T Precision, @c float or @c double.
+ */
+template<std::floating_point T>
+class FilterPlan {
+public:
+    /**
+     * @brief Builds the plan for records of @p size samples.
+     * @param size        Number of samples per record; must be greater than zero.
+     * @param sample_rate Sampling frequency fs, in the same unit as the cutoffs; positive.
+     * @param type        Shape of the mask.
+     * @param cutoff_low  Lower cutoff, in [0, fs/2].
+     * @param cutoff_high Upper cutoff for BandPass and BandStop, in [cutoff_low, fs/2].
+     * @param transition  Width of the raised-cosine transition band; finite and >= 0.
+     *                    Zero gives the brick-wall mask.
+     * @param edge        How the record is extended before filtering.
+     * @throws InvalidSizeException on an invalid size, sample rate, cutoff or transition.
+     */
+    FilterPlan(std::size_t size,
+               T sample_rate,
+               FilterType type,
+               T cutoff_low,
+               T cutoff_high = T{0},
+               T transition = T{0},
+               EdgeMode edge = EdgeMode::Periodic)
+        : size_(size),
+          pad_(detail::edge_pad(edge, size)),
+          edge_(edge),
+          plan_(detail::padded_length(size, edge), Normalization::Inverse) {
+        if (!(sample_rate > T{0}))
+            throw InvalidSizeException("FilterPlan: sample rate must be positive");
+        detail::validate_mask("FilterPlan", type, sample_rate / T{2}, "fs/2", cutoff_low, cutoff_high);
+        detail::validate_transition("FilterPlan", transition);
+
+        const std::size_t m = plan_.size();
+        const T bin_width = sample_rate / static_cast<T>(m);
+        const T tol = detail::cutoff_tolerance(sample_rate / T{2});
+        gain_.resize(plan_.spectrum_size());
+        for (std::size_t k = 0; k < gain_.size(); ++k) {
+            const T f = static_cast<T>(k) * bin_width;
+            gain_[k] = detail::mask_gain(type, f, cutoff_low, cutoff_high, transition, tol);
+        }
+    }
+
+    /** @brief Number of samples per record. */
+    [[nodiscard]] std::size_t size() const noexcept { return size_; }
+
+    /** @brief Length of the padded record actually transformed (size() for Periodic). */
+    [[nodiscard]] std::size_t padded_size() const noexcept { return plan_.size(); }
+
+    /** @brief Edge mode of the plan. */
+    [[nodiscard]] EdgeMode edge() const noexcept { return edge_; }
+
+    /** @brief Scratch elements needed by the workspace overload of execute(). */
+    [[nodiscard]] std::size_t workspace_size() const noexcept { return plan_.workspace_size(); }
+
+    /**
+     * @brief Filters one record, reusing the caller's workspace for the transform.
+     *
+     * Allocates the padded buffers and the spectrum on each call when padding is used
+     * (EdgeMode::Zero or EdgeMode::Reflect); with EdgeMode::Periodic only the spectrum.
+     *
+     * @param in  size() samples; must not overlap @p out.
+     * @param out size() samples.
+     * @param ws  Workspace, grown to workspace_size() if smaller. Not shared with another
+     *            call running at the same time.
+     * @throws InvalidSizeException if a span does not hold size() samples.
+     */
+    void execute(std::span<const T> in, std::span<T> out, Workspace<T>& ws) const {
+        if (in.size() != size_ || out.size() != size_)
+            throw InvalidSizeException("FilterPlan::execute: input and output must hold size() samples");
+
+        const std::size_t m = plan_.size();
+        const T* src = in.data();
+        std::vector<T> padded;
+        if (pad_ != 0) {
+            padded.resize(m);
+            const auto n = static_cast<std::ptrdiff_t>(size_);
+            const auto p = static_cast<std::ptrdiff_t>(pad_);
+            for (std::size_t j = 0; j < m; ++j) {
+                const std::ptrdiff_t s = detail::source_index(edge_, static_cast<std::ptrdiff_t>(j) - p, n);
+                padded[j] = s < 0 ? T{0} : in[static_cast<std::size_t>(s)];
+            }
+            src = padded.data();
+        }
+
+        std::vector<std::complex<T>> spectrum(plan_.spectrum_size());
+        plan_.execute_forward(src, spectrum.data(), ws);
+        for (std::size_t k = 0; k < spectrum.size(); ++k) {
+            const T gain = gain_[k];
+            if (gain == T{0})
+                spectrum[k] = std::complex<T>{T{0}, T{0}};
+            else if (gain != T{1})
+                spectrum[k] *= gain;
+        }
+
+        if (pad_ == 0) {
+            plan_.execute_inverse(spectrum.data(), out.data(), ws);
+            return;
+        }
+        std::vector<T> y(m);
+        plan_.execute_inverse(spectrum.data(), y.data(), ws);
+        std::copy(y.begin() + static_cast<std::ptrdiff_t>(pad_),
+                  y.begin() + static_cast<std::ptrdiff_t>(pad_ + size_), out.begin());
+    }
+
+    /**
+     * @brief Filters one record, allocating the workspace internally.
+     * @return The filtered record, of size() samples.
+     */
+    [[nodiscard]] std::vector<T> execute(std::span<const T> in) const {
+        Workspace<T> ws(workspace_size());
+        std::vector<T> out(size_);
+        execute(in, std::span<T>(out), ws);
+        return out;
+    }
+
+private:
+    std::size_t size_;
+    std::size_t pad_;
+    EdgeMode edge_;
+    RealFFTPlan<T> plan_;
+    std::vector<T> gain_;
+};
+
+/**
+ * @brief Reusable 2D filter for row-major real planes, with a radial mask in cycles
+ *        per pixel. Same contract as FilterPlan.
+ *
+ * With a padding mode, each axis is extended by rows/2 (cols/2) samples per side, and
+ * the radial frequencies are those of the padded plane, which has the same pixel spacing.
+ *
+ * @tparam T Precision, @c float or @c double.
+ */
+template<std::floating_point T>
+class FilterPlan2D {
+public:
+    /**
+     * @brief Builds the plan for planes of rows x cols samples.
+     * @param cutoff_low  Lower cutoff in cycles per pixel, in [0, sqrt(0.5)].
+     * @param cutoff_high Upper cutoff for BandPass and BandStop, in [cutoff_low, sqrt(0.5)].
+     * @param transition  Width of the transition band in cycles per pixel; finite and >= 0.
+     * @param edge        How each axis is extended before filtering.
+     * @throws InvalidSizeException if a dimension is zero or a parameter is out of range.
+     */
+    FilterPlan2D(std::size_t rows,
+                 std::size_t cols,
+                 FilterType type,
+                 T cutoff_low,
+                 T cutoff_high = T{0},
+                 T transition = T{0},
+                 EdgeMode edge = EdgeMode::Periodic)
+        : rows_(rows),
+          cols_(cols),
+          pad_r_(detail::edge_pad(edge, rows)),
+          pad_c_(detail::edge_pad(edge, cols)),
+          edge_(edge),
+          plan_(Shape<2>({detail::padded_length(rows, edge), detail::padded_length(cols, edge)}),
+                Normalization::Inverse) {
+        detail::validate_mask("FilterPlan2D", type, std::sqrt(T{0.5}), "sqrt(0.5)",
+                              cutoff_low, cutoff_high);
+        detail::validate_transition("FilterPlan2D", transition);
+
+        const std::size_t big_rows = plan_.spectrum_shape().extent(0);
+        const std::size_t half = plan_.spectrum_shape().extent(1);
+        const std::size_t full_rows = padded_rows();
+        const std::size_t full_cols = padded_cols();
+        const T inv_rows = T{1} / static_cast<T>(full_rows);
+        const T inv_cols = T{1} / static_cast<T>(full_cols);
+        const T tol = detail::cutoff_tolerance(std::sqrt(T{0.5}));
+        gain_.resize(big_rows * half);
+        for (std::size_t ky = 0; ky < big_rows; ++ky) {
+            const T fy = static_cast<T>(std::min(ky, full_rows - ky)) * inv_rows;
+            for (std::size_t kx = 0; kx < half; ++kx) {
+                const T fx = static_cast<T>(std::min(kx, full_cols - kx)) * inv_cols;
+                gain_[ky * half + kx] = detail::mask_gain(type, std::sqrt(fx * fx + fy * fy),
+                                                          cutoff_low, cutoff_high, transition, tol);
+            }
+        }
+    }
+
+    /** @brief Number of rows of the input plane. */
+    [[nodiscard]] std::size_t rows() const noexcept { return rows_; }
+
+    /** @brief Number of columns of the input plane. */
+    [[nodiscard]] std::size_t cols() const noexcept { return cols_; }
+
+    /** @brief Edge mode of the plan. */
+    [[nodiscard]] EdgeMode edge() const noexcept { return edge_; }
+
+    /** @brief Scratch elements needed by the workspace overload of execute(). */
+    [[nodiscard]] std::size_t workspace_size() const noexcept { return plan_.workspace_size(); }
+
+    /**
+     * @brief Filters one plane, reusing the caller's workspace for the transform.
+     * @param in  rows()*cols() samples, row-major; must not overlap @p out.
+     * @param out rows()*cols() samples, row-major.
+     * @param ws  Workspace, grown if smaller. Not shared with another call at the same time.
+     * @throws InvalidSizeException if a span does not hold rows()*cols() samples.
+     */
+    void execute(std::span<const T> in, std::span<T> out, Workspace<T>& ws) const {
+        const std::size_t count = rows_ * cols_;
+        if (in.size() != count || out.size() != count)
+            throw InvalidSizeException("FilterPlan2D::execute: input and output must hold rows*cols samples");
+
+        const std::size_t big_r = padded_rows();
+        const std::size_t big_c = padded_cols();
+        const T* src = in.data();
+        std::vector<T> padded;
+        if (pad_r_ != 0 || pad_c_ != 0) {
+            padded.resize(big_r * big_c);
+            const auto nr = static_cast<std::ptrdiff_t>(rows_);
+            const auto nc = static_cast<std::ptrdiff_t>(cols_);
+            const auto pr = static_cast<std::ptrdiff_t>(pad_r_);
+            const auto pc = static_cast<std::ptrdiff_t>(pad_c_);
+            for (std::size_t r = 0; r < big_r; ++r) {
+                const std::ptrdiff_t sr = detail::source_index(edge_, static_cast<std::ptrdiff_t>(r) - pr, nr);
+                for (std::size_t c = 0; c < big_c; ++c) {
+                    const std::ptrdiff_t sc = detail::source_index(edge_, static_cast<std::ptrdiff_t>(c) - pc, nc);
+                    padded[r * big_c + c] = (sr < 0 || sc < 0)
+                        ? T{0}
+                        : in[static_cast<std::size_t>(sr) * cols_ + static_cast<std::size_t>(sc)];
+                }
+            }
+            src = padded.data();
+        }
+
+        std::vector<std::complex<T>> spectrum(plan_.spectrum_size());
+        plan_.execute_forward(src, spectrum.data(), ws);
+        for (std::size_t i = 0; i < spectrum.size(); ++i) {
+            const T gain = gain_[i];
+            if (gain == T{0})
+                spectrum[i] = std::complex<T>{T{0}, T{0}};
+            else if (gain != T{1})
+                spectrum[i] *= gain;
+        }
+
+        if (padded.empty()) {
+            plan_.execute_inverse(spectrum.data(), out.data(), ws);
+            return;
+        }
+        std::vector<T> y(big_r * big_c);
+        plan_.execute_inverse(spectrum.data(), y.data(), ws);
+        for (std::size_t r = 0; r < rows_; ++r)
+            for (std::size_t c = 0; c < cols_; ++c)
+                out[r * cols_ + c] = y[(r + pad_r_) * big_c + (c + pad_c_)];
+    }
+
+    /**
+     * @brief Filters one plane, allocating the workspace internally.
+     * @return The filtered plane, row-major, rows()*cols() samples.
+     */
+    [[nodiscard]] std::vector<T> execute(std::span<const T> in) const {
+        Workspace<T> ws(workspace_size());
+        std::vector<T> out(rows_ * cols_);
+        execute(in, std::span<T>(out), ws);
+        return out;
+    }
+
+private:
+    [[nodiscard]] std::size_t padded_rows() const noexcept { return rows_ + 2 * pad_r_; }
+    [[nodiscard]] std::size_t padded_cols() const noexcept { return cols_ + 2 * pad_c_; }
+
+    std::size_t rows_;
+    std::size_t cols_;
+    std::size_t pad_r_;
+    std::size_t pad_c_;
+    EdgeMode edge_;
+    RealFFTPlanND<T, 2> plan_;
+    std::vector<T> gain_;
+};
 
 /**
  * @brief Filters a real signal in the frequency domain.
  *
- * Applies the pipeline forward transform -> spectral mask -> inverse transform
- * using a RealFFTPlan of the input length, with the default normalization, so
- * a mask that keeps every bin returns the input unchanged.
+ * Applies the pipeline forward transform -> spectral mask -> inverse transform,
+ * through a FilterPlan built for the input length. A mask that keeps every bin with
+ * EdgeMode::Periodic returns the input unchanged.
+ *
+ * To filter several records of the same length, build a FilterPlan once instead.
  *
  * @tparam T          Precision, @c float or @c double.
  * @param input       Real samples; must not be empty.
@@ -177,6 +538,8 @@ void validate_transition(const char* who, T transition) {
  * @param transition  Width of the raised-cosine transition band around each
  *                    cutoff, in the same unit as the cutoffs. Zero (default) gives
  *                    the brick-wall mask. Must be finite and not negative.
+ * @param edge        How the record is extended before filtering. The default,
+ *                    EdgeMode::Periodic, does no padding.
  * @return The filtered signal, of the same length as @p input.
  * @throws InvalidSizeException if @p input is empty, @p sample_rate is not
  *         positive, a cutoff is outside its admissible range, or @p transition
@@ -188,35 +551,13 @@ template<std::floating_point T>
                                          FilterType type,
                                          T cutoff_low,
                                          T cutoff_high = T{0},
-                                         T transition = T{0}) {
+                                         T transition = T{0},
+                                         EdgeMode edge = EdgeMode::Periodic) {
     if (input.empty())
         throw InvalidSizeException("filter_real: input must not be empty");
-    if (!(sample_rate > T{0}))
-        throw InvalidSizeException("filter_real: sample rate must be positive");
-
-    const T nyquist = sample_rate / T{2};
-    detail::validate_mask("filter_real", type, nyquist, "fs/2", cutoff_low, cutoff_high);
-    detail::validate_transition("filter_real", transition);
-
-    const std::size_t n = input.size();
-    RealFFTPlan<T> plan(n, Normalization::Inverse);
-
-    std::vector<std::complex<T>> spectrum(plan.spectrum_size());
-    plan.execute_forward(input.data(), spectrum.data());
-
-    const T bin_width = sample_rate / static_cast<T>(n);
-    for (std::size_t k = 0; k < spectrum.size(); ++k) {
-        const T f = static_cast<T>(k) * bin_width;
-        const T gain = detail::mask_gain(type, f, cutoff_low, cutoff_high, transition);
-        if (gain == T{0})
-            spectrum[k] = std::complex<T>{T{0}, T{0}};
-        else if (gain != T{1})
-            spectrum[k] *= gain;
-    }
-
-    std::vector<T> output(n);
-    plan.execute_inverse(spectrum.data(), output.data());
-    return output;
+    const FilterPlan<T> plan(input.size(), sample_rate, type, cutoff_low, cutoff_high,
+                             transition, edge);
+    return plan.execute(input);
 }
 
 /** @brief Overload for std::vector; see filter_real(std::span). */
@@ -226,22 +567,24 @@ template<std::floating_point T>
                                          FilterType type,
                                          T cutoff_low,
                                          T cutoff_high = T{0},
-                                         T transition = T{0}) {
+                                         T transition = T{0},
+                                         EdgeMode edge = EdgeMode::Periodic) {
     return filter_real(std::span<const T>(input), sample_rate, type, cutoff_low, cutoff_high,
-                       transition);
+                       transition, edge);
 }
 
 /**
  * @brief Filters a real 2D plane (row-major, rows x cols) with a radial mask.
  *
- * Applies forward 2D transform -> radial spectral mask -> inverse 2D transform.
- * Frequencies are radii in cycles per pixel. The Nyquist frequency is 0.5 along
- * each axis, but the radius of a bin is sqrt(fx^2 + fy^2), which reaches
- * sqrt(0.5) at the corners of the spectrum of an even-sized plane. The admissible
- * cutoffs therefore lie in [0, sqrt(0.5)], and only a cutoff of sqrt(0.5) keeps
- * all bins.
+ * Applies forward 2D transform -> radial spectral mask -> inverse 2D transform,
+ * through a FilterPlan2D built for the plane size. Frequencies are radii in cycles
+ * per pixel. The Nyquist frequency is 0.5 along each axis, but the radius of a bin
+ * is sqrt(fx^2 + fy^2), which reaches sqrt(0.5) at the corners of the spectrum of an
+ * even-sized plane. The admissible cutoffs therefore lie in [0, sqrt(0.5)], and only
+ * a cutoff of sqrt(0.5) keeps all bins.
  *
- * A mask that keeps every bin returns the input unchanged, up to rounding.
+ * A mask that keeps every bin with EdgeMode::Periodic returns the input unchanged,
+ * up to rounding.
  *
  * @tparam T    Precision, @c float or @c double.
  * @param input Samples, row-major, of length rows*cols.
@@ -253,6 +596,7 @@ template<std::floating_point T>
  *                    Ignored by the other types.
  * @param transition  Width of the raised-cosine transition band around each cutoff,
  *                    in cycles per pixel. Zero (default) gives the brick-wall mask.
+ * @param edge        How each axis is extended before filtering.
  * @return The filtered plane, row-major, of the same size as @p input.
  * @throws InvalidSizeException if a dimension is zero, @p input does not hold
  *         rows*cols samples, a cutoff is outside its admissible range, or
@@ -265,43 +609,12 @@ template<std::floating_point T>
                                             FilterType type,
                                             T cutoff_low,
                                             T cutoff_high = T{0},
-                                            T transition = T{0}) {
-    const Shape<2> shape({rows, cols}); // throws if a dimension is zero
-    if (input.size() != shape.element_count())
+                                            T transition = T{0},
+                                            EdgeMode edge = EdgeMode::Periodic) {
+    if (input.size() != rows * cols)
         throw InvalidSizeException("filter_real_2d: input must hold rows*cols samples");
-
-    // Largest radius of a bin: the corner (0.5, 0.5) of an even-sized plane.
-    detail::validate_mask("filter_real_2d", type, std::sqrt(T{0.5}), "sqrt(0.5)",
-                          cutoff_low, cutoff_high);
-    detail::validate_transition("filter_real_2d", transition);
-
-    // Real plane: only the non-redundant half of the spectrum is computed and masked.
-    // The radial mask is symmetric under kx -> cols-kx and ky -> rows-ky, so the bins
-    // kx = 0 .. cols/2 carry the same radii as the full spectrum.
-    RealFFTPlanND<T, 2> plan(shape, Normalization::Inverse);
-    const std::size_t half = plan.spectrum_shape().extent(1);
-    std::vector<std::complex<T>> spectrum(plan.spectrum_size());
-    plan.execute_forward(input.data(), spectrum.data());
-
-    const T inv_rows = T{1} / static_cast<T>(rows);
-    const T inv_cols = T{1} / static_cast<T>(cols);
-    for (std::size_t ky = 0; ky < rows; ++ky) {
-        const T fy = static_cast<T>(std::min(ky, rows - ky)) * inv_rows;
-        for (std::size_t kx = 0; kx < half; ++kx) {
-            const T fx = static_cast<T>(std::min(kx, cols - kx)) * inv_cols;
-            const T radius = std::sqrt(fx * fx + fy * fy);
-            const T gain = detail::mask_gain(type, radius, cutoff_low, cutoff_high, transition);
-            auto& bin = spectrum[ky * half + kx];
-            if (gain == T{0})
-                bin = std::complex<T>{T{0}, T{0}};
-            else if (gain != T{1})
-                bin *= gain;
-        }
-    }
-
-    std::vector<T> output(input.size());
-    plan.execute_inverse(spectrum.data(), output.data());
-    return output;
+    const FilterPlan2D<T> plan(rows, cols, type, cutoff_low, cutoff_high, transition, edge);
+    return plan.execute(input);
 }
 
 /** @brief Overload for std::vector; see filter_real_2d(std::span). */
@@ -312,9 +625,10 @@ template<std::floating_point T>
                                             FilterType type,
                                             T cutoff_low,
                                             T cutoff_high = T{0},
-                                            T transition = T{0}) {
+                                            T transition = T{0},
+                                            EdgeMode edge = EdgeMode::Periodic) {
     return filter_real_2d(std::span<const T>(input), rows, cols, type, cutoff_low, cutoff_high,
-                          transition);
+                          transition, edge);
 }
 
 } // namespace Spectrum

@@ -1,0 +1,235 @@
+#pragma once
+
+/**
+ * @file stream_filter.hpp
+ * @brief Block-wise (streaming) filtering of a real signal with a causal FIR
+ *        filter applied by overlap-add.
+ *
+ * The filter is designed from the same spectral mask as filter_real(): the mask
+ * (with its optional transition band) is sampled on a grid, transformed to a
+ * zero-phase impulse response, truncated to `taps` samples with a Hann window, and
+ * delayed by (taps - 1) / 2 samples so that it is causal.
+ *
+ * Why an FIR and not the periodic filter of filter_real(): a brick-wall mask has an
+ * impulse response of infinite length, so it cannot be applied to a stream
+ * block by block without truncation. Truncation is therefore part of the design, and
+ * the streamed output is not identical to filter_real() on the same data; the
+ * differences are the truncation and window effects, which shrink as `taps` grows.
+ *
+ * Output convention: the output sample y[n] is the causal convolution of the input
+ * with the delayed impulse response. Relative to an ideal zero-phase filter, y[n] is
+ * the filtered signal at time n - delay(). The output of a complete stream (all input
+ * fed, then flush()) has length N + taps - 1, which is the full linear convolution.
+ */
+
+#include <algorithm>
+#include <cmath>
+#include <complex>
+#include <concepts>
+#include <cstddef>
+#include <memory>
+#include <numbers>
+#include <span>
+#include <vector>
+
+#include "exceptions.hpp"
+#include "filter.hpp"
+#include "real_plan.hpp"
+#include "types.hpp"
+#include "workspace.hpp"
+
+namespace Spectrum {
+
+/**
+ * @brief Causal FIR filter with overlap-add block processing.
+ *
+ * Not thread-safe: a stream is a sequence of calls on one object. Use one object per
+ * stream.
+ *
+ * @tparam T Precision, @c float or @c double.
+ */
+template<std::floating_point T>
+class StreamFilter {
+public:
+    /**
+     * @brief Designs the filter and prepares the block transform.
+     * @param sample_rate Sampling frequency fs, in the unit of the cutoffs; positive.
+     * @param type        Shape of the mask.
+     * @param cutoff_low  Lower cutoff, in [0, fs/2].
+     * @param cutoff_high Upper cutoff for BandPass and BandStop, in [cutoff_low, fs/2].
+     * @param transition  Width of the raised-cosine transition band; finite and >= 0.
+     * @param taps        Number of filter coefficients; odd and at least 3. Longer filters
+     *                    have a narrower transition band and a longer delay.
+     * @param block       Input samples processed per FFT block; 0 selects @p taps.
+     *                    Larger blocks amortize the transform over more samples; the FFT
+     *                    length is the next power of two of block + taps - 1.
+     * @throws InvalidSizeException on an invalid sample rate, cutoff, transition, taps or block.
+     */
+    StreamFilter(T sample_rate,
+                 FilterType type,
+                 T cutoff_low,
+                 T cutoff_high,
+                 T transition,
+                 std::size_t taps,
+                 std::size_t block = 0)
+        : taps_(taps), block_(block == 0 ? taps : block) {
+        if (!(sample_rate > T{0}))
+            throw InvalidSizeException("StreamFilter: sample rate must be positive");
+        if (taps_ < 3 || taps_ % 2 == 0)
+            throw InvalidSizeException("StreamFilter: taps must be odd and at least 3");
+        if (block_ == 0)
+            throw InvalidSizeException("StreamFilter: block must be greater than zero");
+        detail::validate_mask("StreamFilter", type, sample_rate / T{2}, "fs/2", cutoff_low, cutoff_high);
+        detail::validate_transition("StreamFilter", transition);
+
+        design(sample_rate, type, cutoff_low, cutoff_high, transition);
+
+        fft_size_ = 1;
+        while (fft_size_ < block_ + taps_ - 1)
+            fft_size_ *= 2;
+        plan_ = std::make_unique<RealFFTPlan<T>>(fft_size_, Normalization::Inverse);
+        ws_ = Workspace<T>(plan_->workspace_size());
+        spectrum_.resize(plan_->spectrum_size());
+        buffer_.resize(fft_size_);
+
+        // Transform of the taps, zero-padded to the FFT length.
+        std::fill(buffer_.begin(), buffer_.end(), T{0});
+        std::copy(h_.begin(), h_.end(), buffer_.begin());
+        taps_spectrum_.resize(plan_->spectrum_size());
+        plan_->execute_forward(buffer_.data(), taps_spectrum_.data(), ws_);
+
+        reset();
+    }
+
+    /** @brief Number of filter coefficients. */
+    [[nodiscard]] std::size_t taps() const noexcept { return taps_; }
+
+    /** @brief Input samples per FFT block. */
+    [[nodiscard]] std::size_t block_size() const noexcept { return block_; }
+
+    /** @brief Length of the FFT used for each block. */
+    [[nodiscard]] std::size_t fft_size() const noexcept { return fft_size_; }
+
+    /** @brief Delay of the output with respect to an ideal zero-phase filter: (taps - 1) / 2. */
+    [[nodiscard]] std::size_t delay() const noexcept { return (taps_ - 1) / 2; }
+
+    /** @brief The causal coefficients h[0] .. h[taps-1]. */
+    [[nodiscard]] const std::vector<T>& impulse_response() const noexcept { return h_; }
+
+    /**
+     * @brief Feeds input samples and returns the output samples that are complete.
+     *
+     * Output is produced in whole blocks of block_size() samples, so the returned vector
+     * may be shorter than @p in (it can be empty) and the rest is returned by a later call
+     * or by flush().
+     */
+    [[nodiscard]] std::vector<T> process(std::span<const T> in) {
+        pending_.insert(pending_.end(), in.begin(), in.end());
+        total_in_ += in.size();
+        return drain();
+    }
+
+    /**
+     * @brief Ends the stream: returns the remaining output so that the whole stream
+     *        yields exactly N + taps - 1 samples, then resets the filter.
+     */
+    [[nodiscard]] std::vector<T> flush() {
+        const std::size_t target = total_in_ + taps_ - 1;
+        const std::size_t before = produced_;
+        const std::size_t blocks = (target - before + block_ - 1) / block_;
+        pending_.resize(blocks * block_, T{0});
+        std::vector<T> out = drain();
+        out.resize(target - before);
+        reset();
+        return out;
+    }
+
+    /** @brief Discards the state (pending input and overlap) and starts a new stream. */
+    void reset() {
+        pending_.clear();
+        tail_.assign(taps_ - 1, T{0});
+        total_in_ = 0;
+        produced_ = 0;
+    }
+
+private:
+    /// Designs the causal taps from the mask, sampled on a grid much finer than the taps.
+    void design(T sample_rate, FilterType type, T cutoff_low, T cutoff_high, T transition) {
+        std::size_t grid = 1;
+        while (grid < 8 * taps_)
+            grid *= 2;
+
+        const T tol = detail::cutoff_tolerance(sample_rate / T{2});
+        RealFFTPlan<T> inverse(grid, Normalization::Inverse);
+        std::vector<std::complex<T>> gains(inverse.spectrum_size());
+        for (std::size_t k = 0; k < gains.size(); ++k) {
+            const T f = static_cast<T>(k) * sample_rate / static_cast<T>(grid);
+            gains[k] = std::complex<T>{detail::mask_gain(type, f, cutoff_low, cutoff_high, transition, tol), T{0}};
+        }
+        std::vector<T> zero_phase(grid);
+        inverse.execute_inverse(gains.data(), zero_phase.data());
+
+        const std::size_t delay = (taps_ - 1) / 2;
+        h_.resize(taps_);
+        for (std::size_t k = 0; k < taps_; ++k) {
+            // Hann window, with no zero at the ends so that taps = 3 keeps a non-zero centre.
+            const T w = T{0.5} - T{0.5} * std::cos(T{2} * std::numbers::pi_v<T> *
+                                                   static_cast<T>(k + 1) / static_cast<T>(taps_ + 1));
+            // Zero-phase response at lag k - delay, wrapped onto the periodic grid.
+            const std::ptrdiff_t lag = static_cast<std::ptrdiff_t>(k) - static_cast<std::ptrdiff_t>(delay);
+            const auto g = static_cast<std::ptrdiff_t>(grid);
+            const std::size_t idx = static_cast<std::size_t>(((lag % g) + g) % g);
+            h_[k] = w * zero_phase[idx];
+        }
+    }
+
+    /// Processes every complete block of pending_, appending the outputs in order.
+    [[nodiscard]] std::vector<T> drain() {
+        std::vector<T> out;
+        const std::size_t blocks = pending_.size() / block_;
+        out.reserve(blocks * block_);
+        for (std::size_t b = 0; b < blocks; ++b)
+            convolve_block(pending_.data() + b * block_, out);
+        pending_.erase(pending_.begin(), pending_.begin() + static_cast<std::ptrdiff_t>(blocks * block_));
+        return out;
+    }
+
+    /// Overlap-add of one block: appends block_ outputs and updates the tail.
+    void convolve_block(const T* x, std::vector<T>& out) {
+        std::fill(buffer_.begin(), buffer_.end(), T{0});
+        std::copy(x, x + block_, buffer_.begin());
+        plan_->execute_forward(buffer_.data(), spectrum_.data(), ws_);
+        for (std::size_t k = 0; k < spectrum_.size(); ++k)
+            spectrum_[k] *= taps_spectrum_[k];
+        plan_->execute_inverse(spectrum_.data(), buffer_.data(), ws_);
+
+        // buffer_[0 .. block_+taps_-2] is the full linear convolution of this block.
+        // tail_ accumulates the contributions of earlier blocks that reach beyond the
+        // current block. When block_ < taps_ - 1 they reach several blocks ahead, so the
+        // accumulator is updated at every position, not only from the previous block.
+        for (std::size_t i = 0; i < block_; ++i)
+            out.push_back(buffer_[i] + (i < tail_.size() ? tail_[i] : T{0}));
+        for (std::size_t i = 0; i < tail_.size(); ++i) {
+            const std::size_t j = block_ + i;
+            const T fresh = j < buffer_.size() ? buffer_[j] : T{0};
+            tail_[i] = fresh + (j < tail_.size() ? tail_[j] : T{0});
+        }
+        produced_ += block_;
+    }
+
+    std::size_t taps_;
+    std::size_t block_;
+    std::size_t fft_size_ = 0;
+    std::vector<T> h_;
+    std::unique_ptr<RealFFTPlan<T>> plan_;
+    Workspace<T> ws_;
+    std::vector<std::complex<T>> taps_spectrum_;
+    std::vector<std::complex<T>> spectrum_;
+    std::vector<T> buffer_;
+    std::vector<T> pending_;
+    std::vector<T> tail_;
+    std::size_t total_in_ = 0;
+    std::size_t produced_ = 0;
+};
+
+} // namespace Spectrum

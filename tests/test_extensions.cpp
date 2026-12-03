@@ -1,5 +1,5 @@
 // Tests for: in-place 1D transforms, real-to-complex N-D transforms,
-// the 2D real simple API, and transition bands in the filters.
+// the 2D real simple API, transition bands in the filters, and edge modes / filter plans.
 
 #include <fft/fft.hpp>
 
@@ -371,6 +371,274 @@ void test_transition_filters() {
     EXT_CHECK(caught);
 }
 
+
+// ---------------------------------------------------------------------------
+// 5. Edge modes and reusable filter plans
+// ---------------------------------------------------------------------------
+
+/// Largest absolute value of e[i] over the first and last @p width samples.
+double edge_error(const std::vector<double>& e, std::size_t width) {
+    double worst = 0.0;
+    for (std::size_t i = 0; i < e.size(); ++i)
+        if (i < width || i + width >= e.size())
+            worst = std::max(worst, std::abs(e[i]));
+    return worst;
+}
+
+std::vector<double> abs_diff(const std::vector<double>& a, const std::vector<double>& b) {
+    std::vector<double> d(a.size());
+    for (std::size_t i = 0; i < a.size(); ++i)
+        d[i] = std::abs(a[i] - b[i]);
+    return d;
+}
+
+void test_edge_modes_and_plans() {
+    constexpr double fs = 1000.0;
+    const std::size_t n = 1000;
+
+    // The default (Periodic) output is unchanged, and a FilterPlan reproduces it exactly.
+    const auto x = real_input(n, 11u);
+    const auto ref = Spectrum::filter_real(x, fs, Spectrum::FilterType::LowPass, 120.0, 0.0, 30.0);
+    Spectrum::FilterPlan<double> plan(n, fs, Spectrum::FilterType::LowPass, 120.0, 0.0, 30.0);
+    EXT_CHECK(max_abs_diff(plan.execute(x), ref) == 0.0);
+
+    // Reuse: one plan and one workspace over several records, each equal to the one-shot call.
+    Spectrum::Workspace<double> ws(plan.workspace_size());
+    std::vector<double> out(n);
+    for (const std::uint32_t seed : {1u, 2u, 3u}) {
+        const auto r = real_input(n, seed);
+        plan.execute(r, std::span<double>(out), ws);
+        const auto one_shot = Spectrum::filter_real(r, fs, Spectrum::FilterType::LowPass, 120.0, 0.0, 30.0);
+        EXT_CHECK(max_abs_diff(out, one_shot) < 1e-12);
+    }
+
+    // Edge effect: a tone with a non-integer number of cycles over the record.
+    std::vector<double> tone(n);
+    for (std::size_t i = 0; i < n; ++i)
+        tone[i] = std::sin(2.0 * std::numbers::pi * 47.3 * static_cast<double>(i) / fs);
+    const auto periodic = Spectrum::filter_real(tone, fs, Spectrum::FilterType::LowPass, 100.0);
+    const auto reflect = Spectrum::filter_real(tone, fs, Spectrum::FilterType::LowPass, 100.0,
+                                               0.0, 0.0, Spectrum::EdgeMode::Reflect);
+    const auto zero = Spectrum::filter_real(tone, fs, Spectrum::FilterType::LowPass, 100.0,
+                                            0.0, 0.0, Spectrum::EdgeMode::Zero);
+    const double e_periodic = edge_error(abs_diff(periodic, tone), 50);
+    const double e_reflect = edge_error(abs_diff(reflect, tone), 50);
+    std::cout << "edge error (50 samples), tone: periodic " << e_periodic
+              << ", reflect " << e_reflect << ", zero " << edge_error(abs_diff(zero, tone), 50) << '\n';
+    EXT_CHECK(e_reflect < e_periodic);
+    EXT_CHECK(reflect.size() == n && zero.size() == n);
+
+    // A ramp has a large seam under Periodic and none under Reflect: the edge error
+    // drops by orders of magnitude.
+    std::vector<double> ramp(n);
+    for (std::size_t i = 0; i < n; ++i)
+        ramp[i] = static_cast<double>(i) / static_cast<double>(n);
+    const auto ramp_p = Spectrum::filter_real(ramp, fs, Spectrum::FilterType::LowPass, 100.0);
+    const auto ramp_r = Spectrum::filter_real(ramp, fs, Spectrum::FilterType::LowPass, 100.0,
+                                              0.0, 0.0, Spectrum::EdgeMode::Reflect);
+    const double ramp_ep = edge_error(abs_diff(ramp_p, ramp), 50);
+    const double ramp_er = edge_error(abs_diff(ramp_r, ramp), 50);
+    std::cout << "edge error (50 samples), ramp: periodic " << ramp_ep << ", reflect " << ramp_er << '\n';
+    EXT_CHECK(ramp_er < 0.05 * ramp_ep);
+
+    // Low-pass and high-pass with padding are still complements (padding is linear and
+    // cropping removes the same samples from both outputs).
+    const auto low = Spectrum::filter_real(x, fs, Spectrum::FilterType::LowPass, 120.0, 0.0, 60.0,
+                                           Spectrum::EdgeMode::Reflect);
+    const auto high = Spectrum::filter_real(x, fs, Spectrum::FilterType::HighPass, 120.0, 0.0, 60.0,
+                                            Spectrum::EdgeMode::Reflect);
+    std::vector<double> sum(n);
+    for (std::size_t i = 0; i < n; ++i)
+        sum[i] = low[i] + high[i];
+    EXT_CHECK(max_abs_diff(sum, x) < 1e-9);
+
+    // Odd and tiny lengths work with every edge mode.
+    for (const auto edge : {Spectrum::EdgeMode::Periodic, Spectrum::EdgeMode::Zero,
+                            Spectrum::EdgeMode::Reflect}) {
+        for (const std::size_t len : {std::size_t{1}, std::size_t{2}, std::size_t{7}}) {
+            const auto v = real_input(len, 5u);
+            const auto y = Spectrum::filter_real(v, fs, Spectrum::FilterType::LowPass, 500.0, 0.0,
+                                                 0.0, edge);
+            EXT_CHECK(y.size() == len);
+            EXT_CHECK(max_abs_diff(y, v) < 1e-9); // the whole band is kept
+        }
+    }
+
+    // Invalid arguments are rejected by the plan.
+    auto rejects = [](auto&& make) {
+        try {
+            make();
+        } catch (const Spectrum::InvalidSizeException&) {
+            return true;
+        }
+        return false;
+    };
+    EXT_CHECK(rejects([&] { Spectrum::FilterPlan<double> p(0, fs, Spectrum::FilterType::LowPass, 10.0); }));
+    EXT_CHECK(rejects([&] { Spectrum::FilterPlan<double> p(n, 0.0, Spectrum::FilterType::LowPass, 10.0); }));
+    EXT_CHECK(rejects([&] { std::vector<double> o(n - 1); plan.execute(x, std::span<double>(o), ws); }));
+
+    // 2D: plan reuse equals the one-shot call, and the complement property holds with padding.
+    const std::size_t rows = 24, cols = 32;
+    const auto plane = real_input(rows * cols, 3u);
+    Spectrum::FilterPlan2D<double> plan2(rows, cols, Spectrum::FilterType::LowPass, 0.15, 0.0, 0.1,
+                                         Spectrum::EdgeMode::Reflect);
+    const auto one2 = Spectrum::filter_real_2d(plane, rows, cols, Spectrum::FilterType::LowPass,
+                                               0.15, 0.0, 0.1, Spectrum::EdgeMode::Reflect);
+    EXT_CHECK(max_abs_diff(plan2.execute(plane), one2) == 0.0);
+    const auto hp2 = Spectrum::filter_real_2d(plane, rows, cols, Spectrum::FilterType::HighPass,
+                                              0.15, 0.0, 0.1, Spectrum::EdgeMode::Reflect);
+    double worst2 = 0.0;
+    for (std::size_t i = 0; i < plane.size(); ++i)
+        worst2 = std::max(worst2, std::abs(one2[i] + hp2[i] - plane[i]));
+    EXT_CHECK(worst2 < 1e-9);
+
+    // 2D edge effect: a vertical sinusoid with 2.8 cycles over 40 rows, low-passed at a
+    // radius that keeps it. Reflect should reduce the error at the top and bottom rows.
+    const std::size_t r2 = 40, c2 = 40;
+    std::vector<double> wave(r2 * c2);
+    for (std::size_t r = 0; r < r2; ++r)
+        for (std::size_t c = 0; c < c2; ++c)
+            wave[r * c2 + c] = std::sin(2.0 * std::numbers::pi * 0.07 * static_cast<double>(r));
+    const auto wp = Spectrum::filter_real_2d(wave, r2, c2, Spectrum::FilterType::LowPass, 0.2);
+    const auto wr = Spectrum::filter_real_2d(wave, r2, c2, Spectrum::FilterType::LowPass, 0.2,
+                                             0.0, 0.0, Spectrum::EdgeMode::Reflect);
+    double ep = 0.0, er = 0.0;
+    for (std::size_t c = 0; c < c2; ++c) {
+        for (const std::size_t r : {std::size_t{0}, std::size_t{1}, r2 - 2, r2 - 1}) {
+            ep = std::max(ep, std::abs(wp[r * c2 + c] - wave[r * c2 + c]));
+            er = std::max(er, std::abs(wr[r * c2 + c] - wave[r * c2 + c]));
+        }
+    }
+    std::cout << "2D edge error, periodic: " << ep << ", reflect: " << er << '\n';
+    EXT_CHECK(er < ep);
+}
+
+// ---------------------------------------------------------------------------
+// 6. A tone exactly at a cutoff is kept by LowPass and removed by HighPass
+// ---------------------------------------------------------------------------
+
+void test_cutoff_on_bin_frequency() {
+    // These combinations failed before the cutoff tolerance was added: the bin at the
+    // cutoff was dropped by the low-pass (76 of 3899 bins in double, 116 in float).
+    struct Case { double fs; std::size_t n; };
+    for (const Case c : {Case{44100.0, 1000}, Case{1000.0, 1500}, Case{48000.0, 1024}}) {
+        for (std::size_t k = 1; k < c.n / 2; k += 7) {
+            const double f = static_cast<double>(k) * c.fs / static_cast<double>(c.n);
+            std::vector<double> x(c.n);
+            for (std::size_t i = 0; i < c.n; ++i)
+                x[i] = std::cos(2.0 * std::numbers::pi * static_cast<double>(k * i) / static_cast<double>(c.n));
+            const auto lp = Spectrum::filter_real(x, c.fs, Spectrum::FilterType::LowPass, f);
+            const auto hp = Spectrum::filter_real(x, c.fs, Spectrum::FilterType::HighPass, f);
+            EXT_CHECK(max_abs_diff(lp, x) < 1e-6);
+            double hp_peak = 0.0;
+            for (const double v : hp)
+                hp_peak = std::max(hp_peak, std::abs(v));
+            EXT_CHECK(hp_peak < 1e-6);
+        }
+    }
+    // The same at single precision, with its own tolerance.
+    const std::size_t n = 1500;
+    const float fs = 1000.0f;
+    for (std::size_t k = 1; k < n / 2; k += 7) {
+        const float f = static_cast<float>(k) * fs / static_cast<float>(n);
+        std::vector<float> x(n);
+        for (std::size_t i = 0; i < n; ++i)
+            x[i] = std::cos(2.0f * std::numbers::pi_v<float> * static_cast<float>(k * i) / static_cast<float>(n));
+        const auto lp = Spectrum::filter_real(x, fs, Spectrum::FilterType::LowPass, f);
+        double worst = 0.0;
+        for (std::size_t i = 0; i < n; ++i)
+            worst = std::max(worst, static_cast<double>(std::abs(lp[i] - x[i])));
+        EXT_CHECK(worst < 1e-3);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 7. StreamFilter: overlap-add block filtering
+// ---------------------------------------------------------------------------
+
+void test_stream_filter() {
+    // Streamed output equals the direct causal convolution with the same taps, for any
+    // block size (including blocks shorter than the filter) and any chunking of the input.
+    const std::size_t n = 5000;
+    const auto x = real_input(n, 17u);
+    std::uint32_t rng = 99u;
+    auto next_chunk = [&rng]() {
+        rng = rng * 1664525u + 1013904223u;
+        return static_cast<std::size_t>(1 + (rng >> 8) % 300);
+    };
+    for (const std::size_t taps : {std::size_t{3}, std::size_t{31}, std::size_t{255}}) {
+        for (const std::size_t block : {std::size_t{0}, std::size_t{17}, std::size_t{64}}) {
+            Spectrum::StreamFilter<double> sf(1000.0, Spectrum::FilterType::LowPass, 100.0, 0.0,
+                                              0.0, taps, block);
+            const auto& h = sf.impulse_response();
+            std::vector<double> direct(n + taps - 1, 0.0);
+            for (std::size_t m = 0; m < direct.size(); ++m)
+                for (std::size_t k = 0; k < taps; ++k)
+                    if (m >= k && m - k < n)
+                        direct[m] += h[k] * x[m - k];
+
+            std::vector<double> got;
+            std::size_t pos = 0;
+            while (pos < n) {
+                const std::size_t c = std::min(next_chunk(), n - pos);
+                const auto part = sf.process(std::span<const double>(x.data() + pos, c));
+                got.insert(got.end(), part.begin(), part.end());
+                pos += c;
+            }
+            const auto tail = sf.flush();
+            got.insert(got.end(), tail.begin(), tail.end());
+            EXT_CHECK(got.size() == direct.size());
+            EXT_CHECK(max_abs_diff(got, direct) < 1e-12);
+        }
+    }
+
+    // Frequency response and alignment: K = 255, fs = 1000, low-pass at 100 Hz.
+    constexpr double fs = 1000.0;
+    constexpr std::size_t taps = 255, m = 4000;
+    for (const double f : {30.0, 90.0}) { // pass band
+        Spectrum::StreamFilter<double> sf(fs, Spectrum::FilterType::LowPass, 100.0, 0.0, 0.0, taps);
+        std::vector<double> in(m);
+        for (std::size_t i = 0; i < m; ++i)
+            in[i] = std::cos(2.0 * std::numbers::pi * f * static_cast<double>(i) / fs);
+        auto y = sf.process(in);
+        const auto t = sf.flush();
+        y.insert(y.end(), t.begin(), t.end());
+        // The output is delayed by delay() samples: y[i + delay] matches in[i].
+        double err = 0.0;
+        for (std::size_t i = taps; i + sf.delay() < m; ++i)
+            err = std::max(err, std::abs(y[i + sf.delay()] - in[i]));
+        std::cout << "stream pass band " << f << " Hz: aligned error " << err << '\n';
+        EXT_CHECK(err < 1e-2);
+    }
+    {
+        Spectrum::StreamFilter<double> sf(fs, Spectrum::FilterType::LowPass, 100.0, 0.0, 0.0, taps);
+        std::vector<double> in(m);
+        for (std::size_t i = 0; i < m; ++i)
+            in[i] = std::cos(2.0 * std::numbers::pi * 300.0 * static_cast<double>(i) / fs);
+        auto y = sf.process(in);
+        double peak = 0.0;
+        for (std::size_t i = taps; i < y.size(); ++i)
+            peak = std::max(peak, std::abs(y[i]));
+        std::cout << "stream stop band 300 Hz: peak " << peak << '\n';
+        EXT_CHECK(peak < 1e-4);
+    }
+    EXT_CHECK(Spectrum::StreamFilter<double>(fs, Spectrum::FilterType::LowPass, 100.0, 0.0, 0.0, 255).delay() == 127);
+
+    // Invalid arguments.
+    auto rejects = [](auto&& make) {
+        try {
+            make();
+        } catch (const Spectrum::InvalidSizeException&) {
+            return true;
+        }
+        return false;
+    };
+    EXT_CHECK(rejects([&] { Spectrum::StreamFilter<double>(fs, Spectrum::FilterType::LowPass, 100.0, 0.0, 0.0, 4); }));
+    EXT_CHECK(rejects([&] { Spectrum::StreamFilter<double>(fs, Spectrum::FilterType::LowPass, 100.0, 0.0, 0.0, 1); }));
+    EXT_CHECK(rejects([&] { Spectrum::StreamFilter<double>(0.0, Spectrum::FilterType::LowPass, 10.0, 0.0, 0.0, 31); }));
+    EXT_CHECK(rejects([&] { Spectrum::StreamFilter<double>(fs, Spectrum::FilterType::LowPass, 600.0, 0.0, 0.0, 31); }));
+}
+
 } // namespace
 
 int main() {
@@ -378,6 +646,9 @@ int main() {
     test_real_nd();
     test_simple_real_2d();
     test_transition_filters();
+    test_edge_modes_and_plans();
+    test_cutoff_on_bin_frequency();
+    test_stream_filter();
 
     if (g_failures != 0) {
         std::cerr << g_failures << " check(s) failed\n";
