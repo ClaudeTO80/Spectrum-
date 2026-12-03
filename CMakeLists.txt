@@ -12,6 +12,9 @@ option(FFT_BUILD_TESTS "Build tests" ON)
 option(FFT_BUILD_EXAMPLES "Build examples" ON)
 option(FFT_BUILD_BENCHMARKS "Build the timing tool in benchmarks/" OFF)
 option(FFT_BUILD_STRESS_TESTS "Build the large-input stress tests" ON)
+# Opt-in: -O3 -march=native for GCC and Clang. The binary then runs only on CPUs that
+# support the instructions of the build machine. Off by default for portability.
+option(FFT_NATIVE_OPTIMIZE "Compile with -O3 -march=native (GCC and Clang only)" OFF)
 
 if(NOT FFT_BUILD_SHARED AND NOT FFT_BUILD_STATIC)
     message(FATAL_ERROR "At least one of FFT_BUILD_SHARED or FFT_BUILD_STATIC must be ON")
@@ -52,6 +55,9 @@ endfunction()
 
 function(fft_configure_target target)
     target_compile_features(${target} PUBLIC cxx_std_20)
+    if(FFT_NATIVE_OPTIMIZE AND NOT MSVC)
+        target_compile_options(${target} PRIVATE -O3 -march=native)
+    endif()
     target_include_directories(${target}
         PUBLIC
             $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
