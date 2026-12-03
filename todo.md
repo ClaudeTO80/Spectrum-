@@ -22,9 +22,9 @@ library's algorithmic work; this file tracks the work that is not on the roadmap
 
 ## Tests
 
-- [ ] Decide whether 2D and 3D need a real-to-complex plan type. The library has
-      `RealFFTPlan` for 1D only. This is a library feature, not a test, and needs a decision
-      before any work.
+- [x] Real-to-complex plans for 2D and 3D: already present as `RealFFTPlanND<T, Rank>`
+      (`real_nd_plan.hpp`, ranks 1 to 3), checked against `FFTPlanND` in
+      `check_real_nd` (`tests/test_extensions.cpp`). This entry was stale; closed 2026-12-03.
 - [x] Reduce the cost of the reference DFT (`sampled_dft` in `tests/test_stress.cpp`). It now
       builds one twiddle table per axis instead of computing sine and cosine for each
       element. The bin errors match the previous values to within numerical noise. The
