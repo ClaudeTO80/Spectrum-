@@ -74,3 +74,15 @@ Status as of 0.1.0.
    16-22 ns per element with blocking against 24-32 without (five alternating runs,
    faster in every pair). 3D 64x64x64 is about 10% faster by median (19 against 21 ns per
    element, thirteen alternating runs), within a noisy range. Block size and the 3D case are not tuned further.
+10. Filters: edge handling and reusable plans: **done** for the offline (whole-record) case.
+    - `EdgeMode::Zero` and `EdgeMode::Reflect` pad each axis by N/2 per side before
+      filtering and crop the result (`filter_real`, `filter_real_2d`). Default is
+      `Periodic`, so existing output is unchanged. Measured edge error (N=1000, low-pass
+      100 Hz, sin 47.3 Hz): 0.586 periodic, 0.317 reflect, 0.397 zero. For a ramp: 0.400
+      periodic, 0.001 reflect. For an oscillating signal the gain is smaller, and zero can
+      be better. The padded transform costs about 2.7 times the periodic one.
+    - `FilterPlan` and `FilterPlan2D` precompute the transform and the mask. Measured at
+      N=4096, periodic, double: 110 us per call one-shot, 46 us per call with a reused plan.
+    - Not done: streaming (overlap-add or overlap-save) for records of unbounded length.
+      Leakage inside the band from non-integer cycles is also not reduced by padding; a
+      window would be needed and is not designed yet.

@@ -34,6 +34,8 @@ Implemented:
 - Real-to-complex transforms in 1D and N-D, which store the non-redundant half of the spectrum.
 - In-place transforms in 1D and N-D.
 - Transition bands in the filters, to reduce the ringing of brick-wall masks.
+- Edge modes for the filters (zero and reflection padding), to reduce the errors at the ends
+  of the record, and reusable `FilterPlan` / `FilterPlan2D` objects for repeated filtering.
 
 Not yet implemented: explicit SIMD kernels (see the roadmap for the evaluation). See [docs/roadmap.md](docs/roadmap.md).
 
@@ -247,6 +249,68 @@ four masks with a radial frequency in cycles per pixel. The cutoffs lie in `[0, 
 the largest radius of the spectrum. It uses the real 2D transform and masks only the
 non-redundant half of the spectrum, which is exact for a radial mask.
 
+### Edge effects and edge modes
+
+The transform treats the record as periodic. When the first and last samples differ, the
+seam between them is a discontinuity that spreads over the whole spectrum, and the output
+shows large errors at both ends. The `EdgeMode` argument (last parameter of `filter_real`
+and `filter_real_2d`) controls how the record is extended before filtering:
+
+| `EdgeMode`           | Extension                          | Transform length | Notes |
+| -------------------- | ---------------------------------- | ---------------- | ----- |
+| `Periodic` (default) | none                               | N                | Exact for an integer number of cycles; output unchanged from earlier versions. |
+| `Zero`               | zeros, N/2 per side                | about 2N         | Removes the seam, but a non-zero edge becomes a step. |
+| `Reflect`            | whole-sample symmetric, N/2 per side | about 2N       | Keeps the signal continuous at the seam. |
+
+Measured on a double-precision 1D signal, N = 1000, fs = 1000, low-pass at 100 Maximum
+absolute error over the first and last 50 samples (the amplitude of the input is 1):
+
+| Signal                       | Periodic | Reflect  | Zero   |
+| ---------------------------- | -------- | -------- | ------ |
+| sin, 47.3 Hz (non-integer cycles) | 0.586 | 0.317 | 0.397 |
+| ramp `t / N`                 | 0.400    | 0.001    | 0.400  |
+| 1 + 0.5 sin, 47.3 Hz         | 0.293    | 0.158    | 0.599  |
+| sin, 47.3 Hz, low-pass at 60 Hz | 0.852 | 0.670    | 0.437  |
+
+Reflection is the strongest choice for signals with a trend or an offset. For an
+oscillating signal the reduction is smaller, and `Zero` can be the better of the two, as
+the last row shows. Padding does not remove leakage inside the band: a tone that is kept
+can still lose energy above the cutoff, and that effect remains with any edge mode. In
+2D, reflection reduced the error at the top and bottom rows of a vertical sinusoid from
+0.258 to 0.192.
+
+```cpp
+auto clean = Spectrum::filter_real(noisy, fs, Spectrum::FilterType::LowPass, 100.0,
+                                   0.0, 0.0, Spectrum::EdgeMode::Reflect);
+```
+
+The padded transform is about 2.7 times slower than the periodic one (measured at N = 4096:
+125-135 µs against 46-50 µs with a reused plan).
+
+### Reusable filter plans
+
+`filter_real` and `filter_real_2d` build a plan on every call. To filter many records of the
+same length (or planes of the same size), build the plan once. The plan holds the transform
+and the precomputed mask, and is immutable, so threads can share it. Each call still needs
+its own input and output buffers, and a `Workspace` per thread.
+
+```cpp
+Spectrum::FilterPlan<double> plan(1000, 1000.0, Spectrum::FilterType::LowPass, 100.0,
+                                  0.0, 0.0, Spectrum::EdgeMode::Reflect);
+Spectrum::Workspace<double> ws(plan.workspace_size());
+std::vector<double> out(plan.size());
+for (const auto& record : records)            // each of size 1000
+    plan.execute(record, std::span<double>(out), ws);
+```
+
+Measured at N = 4096, periodic, double precision: about 110 µs per call with the one-shot
+`filter_real` against about 46 µs per call with a reused `FilterPlan` (the periodic
+transform, the mask and the output buffer are the same in both). The one-shot function
+is unchanged within noise. The one-argument `execute(span)` allocates a workspace and the
+output on each call; the workspace overload reuses the transform scratch, but the spectrum
+and, with padding, the padded buffers are still allocated per call.
+`FilterPlan2D` has the same interface for planes.
+
 ### Image cleaning
 
 `examples/image_clean.cpp` loads an image with stb, filters each colour channel with
@@ -333,12 +397,15 @@ cmake --install build --prefix install
 
 ### Tests
 
-The test suite has four executables:
+The test suite has five executables:
 
 - `fft_core_tests`: correctness against reference DFTs for every algorithm, in 1D, 2D and
   3D, in both precisions. It covers normalization, Parseval, batch execution, the real
   transforms, real-valued input (Hermitian spectrum, real inverse), the filters, and
   argument validation.
+- `fft_extension_tests`: in-place 1D transforms, real N-D transforms, the 2D real simple
+  API, transition bands, edge modes, and `FilterPlan` / `FilterPlan2D` (reuse, complement
+  property with padding, invalid arguments).
 - `fft_image_tests`: PNG round trip through stb, and a low-pass filter applied to a noisy
   image (checks a PSNR gain of at least 6 dB).
 - `fft_stress_tests`: large inputs (up to 2^20 points in 1D, 1024x1024 in 2D, 128^3 in 3D),

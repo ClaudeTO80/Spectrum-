@@ -1,5 +1,5 @@
 // Tests for: in-place 1D transforms, real-to-complex N-D transforms,
-// the 2D real simple API, and transition bands in the filters.
+// the 2D real simple API, transition bands in the filters, and edge modes / filter plans.
 
 #include <fft/fft.hpp>
 
@@ -371,6 +371,148 @@ void test_transition_filters() {
     EXT_CHECK(caught);
 }
 
+
+// ---------------------------------------------------------------------------
+// 5. Edge modes and reusable filter plans
+// ---------------------------------------------------------------------------
+
+/// Largest absolute value of e[i] over the first and last @p width samples.
+double edge_error(const std::vector<double>& e, std::size_t width) {
+    double worst = 0.0;
+    for (std::size_t i = 0; i < e.size(); ++i)
+        if (i < width || i + width >= e.size())
+            worst = std::max(worst, std::abs(e[i]));
+    return worst;
+}
+
+std::vector<double> abs_diff(const std::vector<double>& a, const std::vector<double>& b) {
+    std::vector<double> d(a.size());
+    for (std::size_t i = 0; i < a.size(); ++i)
+        d[i] = std::abs(a[i] - b[i]);
+    return d;
+}
+
+void test_edge_modes_and_plans() {
+    constexpr double fs = 1000.0;
+    const std::size_t n = 1000;
+
+    // The default (Periodic) output is unchanged, and a FilterPlan reproduces it exactly.
+    const auto x = real_input(n, 11u);
+    const auto ref = Spectrum::filter_real(x, fs, Spectrum::FilterType::LowPass, 120.0, 0.0, 30.0);
+    Spectrum::FilterPlan<double> plan(n, fs, Spectrum::FilterType::LowPass, 120.0, 0.0, 30.0);
+    EXT_CHECK(max_abs_diff(plan.execute(x), ref) == 0.0);
+
+    // Reuse: one plan and one workspace over several records, each equal to the one-shot call.
+    Spectrum::Workspace<double> ws(plan.workspace_size());
+    std::vector<double> out(n);
+    for (const std::uint32_t seed : {1u, 2u, 3u}) {
+        const auto r = real_input(n, seed);
+        plan.execute(r, std::span<double>(out), ws);
+        const auto one_shot = Spectrum::filter_real(r, fs, Spectrum::FilterType::LowPass, 120.0, 0.0, 30.0);
+        EXT_CHECK(max_abs_diff(out, one_shot) < 1e-12);
+    }
+
+    // Edge effect: a tone with a non-integer number of cycles over the record.
+    std::vector<double> tone(n);
+    for (std::size_t i = 0; i < n; ++i)
+        tone[i] = std::sin(2.0 * std::numbers::pi * 47.3 * static_cast<double>(i) / fs);
+    const auto periodic = Spectrum::filter_real(tone, fs, Spectrum::FilterType::LowPass, 100.0);
+    const auto reflect = Spectrum::filter_real(tone, fs, Spectrum::FilterType::LowPass, 100.0,
+                                               0.0, 0.0, Spectrum::EdgeMode::Reflect);
+    const auto zero = Spectrum::filter_real(tone, fs, Spectrum::FilterType::LowPass, 100.0,
+                                            0.0, 0.0, Spectrum::EdgeMode::Zero);
+    const double e_periodic = edge_error(abs_diff(periodic, tone), 50);
+    const double e_reflect = edge_error(abs_diff(reflect, tone), 50);
+    std::cout << "edge error (50 samples), tone: periodic " << e_periodic
+              << ", reflect " << e_reflect << ", zero " << edge_error(abs_diff(zero, tone), 50) << '\n';
+    EXT_CHECK(e_reflect < e_periodic);
+    EXT_CHECK(reflect.size() == n && zero.size() == n);
+
+    // A ramp has a large seam under Periodic and none under Reflect: the edge error
+    // drops by orders of magnitude.
+    std::vector<double> ramp(n);
+    for (std::size_t i = 0; i < n; ++i)
+        ramp[i] = static_cast<double>(i) / static_cast<double>(n);
+    const auto ramp_p = Spectrum::filter_real(ramp, fs, Spectrum::FilterType::LowPass, 100.0);
+    const auto ramp_r = Spectrum::filter_real(ramp, fs, Spectrum::FilterType::LowPass, 100.0,
+                                              0.0, 0.0, Spectrum::EdgeMode::Reflect);
+    const double ramp_ep = edge_error(abs_diff(ramp_p, ramp), 50);
+    const double ramp_er = edge_error(abs_diff(ramp_r, ramp), 50);
+    std::cout << "edge error (50 samples), ramp: periodic " << ramp_ep << ", reflect " << ramp_er << '\n';
+    EXT_CHECK(ramp_er < 0.05 * ramp_ep);
+
+    // Low-pass and high-pass with padding are still complements (padding is linear and
+    // cropping removes the same samples from both outputs).
+    const auto low = Spectrum::filter_real(x, fs, Spectrum::FilterType::LowPass, 120.0, 0.0, 60.0,
+                                           Spectrum::EdgeMode::Reflect);
+    const auto high = Spectrum::filter_real(x, fs, Spectrum::FilterType::HighPass, 120.0, 0.0, 60.0,
+                                            Spectrum::EdgeMode::Reflect);
+    std::vector<double> sum(n);
+    for (std::size_t i = 0; i < n; ++i)
+        sum[i] = low[i] + high[i];
+    EXT_CHECK(max_abs_diff(sum, x) < 1e-9);
+
+    // Odd and tiny lengths work with every edge mode.
+    for (const auto edge : {Spectrum::EdgeMode::Periodic, Spectrum::EdgeMode::Zero,
+                            Spectrum::EdgeMode::Reflect}) {
+        for (const std::size_t len : {std::size_t{1}, std::size_t{2}, std::size_t{7}}) {
+            const auto v = real_input(len, 5u);
+            const auto y = Spectrum::filter_real(v, fs, Spectrum::FilterType::LowPass, 500.0, 0.0,
+                                                 0.0, edge);
+            EXT_CHECK(y.size() == len);
+            EXT_CHECK(max_abs_diff(y, v) < 1e-9); // the whole band is kept
+        }
+    }
+
+    // Invalid arguments are rejected by the plan.
+    auto rejects = [](auto&& make) {
+        try {
+            make();
+        } catch (const Spectrum::InvalidSizeException&) {
+            return true;
+        }
+        return false;
+    };
+    EXT_CHECK(rejects([&] { Spectrum::FilterPlan<double> p(0, fs, Spectrum::FilterType::LowPass, 10.0); }));
+    EXT_CHECK(rejects([&] { Spectrum::FilterPlan<double> p(n, 0.0, Spectrum::FilterType::LowPass, 10.0); }));
+    EXT_CHECK(rejects([&] { std::vector<double> o(n - 1); plan.execute(x, std::span<double>(o), ws); }));
+
+    // 2D: plan reuse equals the one-shot call, and the complement property holds with padding.
+    const std::size_t rows = 24, cols = 32;
+    const auto plane = real_input(rows * cols, 3u);
+    Spectrum::FilterPlan2D<double> plan2(rows, cols, Spectrum::FilterType::LowPass, 0.15, 0.0, 0.1,
+                                         Spectrum::EdgeMode::Reflect);
+    const auto one2 = Spectrum::filter_real_2d(plane, rows, cols, Spectrum::FilterType::LowPass,
+                                               0.15, 0.0, 0.1, Spectrum::EdgeMode::Reflect);
+    EXT_CHECK(max_abs_diff(plan2.execute(plane), one2) == 0.0);
+    const auto hp2 = Spectrum::filter_real_2d(plane, rows, cols, Spectrum::FilterType::HighPass,
+                                              0.15, 0.0, 0.1, Spectrum::EdgeMode::Reflect);
+    double worst2 = 0.0;
+    for (std::size_t i = 0; i < plane.size(); ++i)
+        worst2 = std::max(worst2, std::abs(one2[i] + hp2[i] - plane[i]));
+    EXT_CHECK(worst2 < 1e-9);
+
+    // 2D edge effect: a vertical sinusoid with 2.8 cycles over 40 rows, low-passed at a
+    // radius that keeps it. Reflect should reduce the error at the top and bottom rows.
+    const std::size_t r2 = 40, c2 = 40;
+    std::vector<double> wave(r2 * c2);
+    for (std::size_t r = 0; r < r2; ++r)
+        for (std::size_t c = 0; c < c2; ++c)
+            wave[r * c2 + c] = std::sin(2.0 * std::numbers::pi * 0.07 * static_cast<double>(r));
+    const auto wp = Spectrum::filter_real_2d(wave, r2, c2, Spectrum::FilterType::LowPass, 0.2);
+    const auto wr = Spectrum::filter_real_2d(wave, r2, c2, Spectrum::FilterType::LowPass, 0.2,
+                                             0.0, 0.0, Spectrum::EdgeMode::Reflect);
+    double ep = 0.0, er = 0.0;
+    for (std::size_t c = 0; c < c2; ++c) {
+        for (const std::size_t r : {std::size_t{0}, std::size_t{1}, r2 - 2, r2 - 1}) {
+            ep = std::max(ep, std::abs(wp[r * c2 + c] - wave[r * c2 + c]));
+            er = std::max(er, std::abs(wr[r * c2 + c] - wave[r * c2 + c]));
+        }
+    }
+    std::cout << "2D edge error, periodic: " << ep << ", reflect: " << er << '\n';
+    EXT_CHECK(er < ep);
+}
+
 } // namespace
 
 int main() {
@@ -378,6 +520,7 @@ int main() {
     test_real_nd();
     test_simple_real_2d();
     test_transition_filters();
+    test_edge_modes_and_plans();
 
     if (g_failures != 0) {
         std::cerr << g_failures << " check(s) failed\n";
