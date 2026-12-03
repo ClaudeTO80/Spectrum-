@@ -47,6 +47,10 @@ Status as of 0.1.0.
      one read per level, an estimated gain of about 10%; not implemented.
    - Evaluated SIMD (not implemented). Host: AVX2 and AVX-512. (1) Compiler
      vectorization: -O3 -march=native gains 5-25% over -O2 on the current kernels.
+     Now an opt-in CMake option, `FFT_NATIVE_OPTIMIZE` (OFF by default; GCC and Clang
+     only). Measured on this VM, alternating runs, 3 repetitions each, best time:
+     N=1000 19.4 to 16.3 us; N=1024 5.3 to 4.7 us; N=4096 31 to 28 us; N=65536 742 to
+     690 us. The full test suite passes with the option on and off.
      (2) Split-array layout (re[], im[]) with the same radix-2 algorithm and
      contiguous stage twiddles, auto-vectorized: 1.2-1.4x slower than the current
      interleaved kernel at N=2048 and 8192. The likely cause is the first stages,
@@ -113,6 +117,10 @@ Status as of 0.1.0.
       first worker exception rethrown. Measured on this 2-core VM (N = 4096, 512 records,
       low-pass, double): 20.5 ms sequential, 10.5 ms with 2 threads (1.95x), 11.0 ms with 4
       threads (more threads than cores does not help).
+    - Done: `FilterPlan2D::execute_batch` (sequential and threaded overloads), same design as the 1D
+      one, for `count` planes of rows x cols. Measured on this 2-core VM (256 x 256, 64 planes,
+      low-pass, double, best of 5): 59.1 ms sequential, 30.8 ms with 2 threads (1.92x), 31.5 ms
+      with 4 threads. The threaded result equals the sequential one.
     - Not done: a window for `filter_real` itself (its mask is applied to the periodic record,
       not to a truncated kernel), and the Kaiser design for `filter_real` (see the leakage above).
 11. Documentation and repository status: **done**, except the repository metadata.

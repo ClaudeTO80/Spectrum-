@@ -1084,7 +1084,52 @@ void test_kaiser_and_batch() {
     }
 }
 
+// 13. FilterPlan2D batch: sequential and threaded batches of planes
+void test_batch_2d() {
+    constexpr std::size_t rows = 17;
+    constexpr std::size_t cols = 23;
+    constexpr std::size_t plane = rows * cols;
+    constexpr std::size_t count = 9;
+    Spectrum::FilterPlan2D<double> plan(rows, cols, Spectrum::FilterType::LowPass, 0.15, 0.0, 0.1,
+                                        Spectrum::EdgeMode::Reflect);
+    const auto x = real_input(plane * count, 21u);
+
+    // Sequential batch equals the plane-by-plane calls, bit for bit.
+    auto ws = plan.make_workspace();
+    std::vector<double> seq(plane * count);
+    plan.execute_batch(std::span<const double>(x), std::span<double>(seq), count, ws);
+    bool identical = true;
+    for (std::size_t p = 0; p < count; ++p) {
+        const auto one = plan.execute(std::span<const double>(x.data() + p * plane, plane));
+        for (std::size_t i = 0; i < plane; ++i)
+            identical = identical && (one[i] == seq[p * plane + i]);
+    }
+    EXT_CHECK(identical);
+
+    // Threaded batch equals the sequential batch for every thread count, including counts
+    // above the number of planes.
+    for (const unsigned threads : {0u, 1u, 2u, 3u, 4u, 16u}) {
+        std::vector<double> par(plane * count, -1.0);
+        plan.execute_batch(std::span<const double>(x), std::span<double>(par), count, threads);
+        EXT_CHECK(par == seq);
+    }
+
+    // Zero planes: no work. Bad spans are rejected before any thread starts.
+    std::vector<double> none;
+    plan.execute_batch(std::span<const double>{}, std::span<double>{}, 0, 4u);
+    EXT_CHECK(none.empty());
+    std::vector<double> bad(plane * count - 1);
+    bool threw = false;
+    try {
+        plan.execute_batch(std::span<const double>(x), std::span<double>(bad), count, 4u);
+    } catch (...) {
+        threw = true;
+    }
+    EXT_CHECK(threw);
+}
+
 int main() {
+    test_batch_2d();
     test_inplace_1d();
     test_real_nd();
     test_simple_real_2d();
