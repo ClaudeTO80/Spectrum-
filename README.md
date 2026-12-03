@@ -358,6 +358,18 @@ and a 300 Hz tone is attenuated by about 130 dB. A 30 Hz tone is aligned with th
 the delay to about 7e-6. The timing is 0.9 ms for 44100 samples with 255 taps, in double
 precision, on this machine.
 
+### Examples
+
+- `examples/core_example.cpp`: forward and inverse transform in one call each.
+- `examples/advanced_example.cpp`: explicit plan, normalization and workspace.
+- `examples/filter_edges.cpp`: a ramp low-pass filtered with each edge mode, and a reused
+  `FilterPlan`. Shows the error at the record ends that `EdgeMode::Reflect` removes.
+- `examples/stream_filter.cpp`: `StreamFilter` fed in chunks, with the delay compensated.
+- `examples/image_clean.cpp`: image cleaning with `filter_real_2d` (below).
+
+Build them with `-DFFT_BUILD_EXAMPLES=ON`. The values they print match the measurements
+reported in the sections above.
+
 ### Image cleaning
 
 `examples/image_clean.cpp` loads an image with stb, filters each colour channel with

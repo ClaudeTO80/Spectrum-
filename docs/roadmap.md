@@ -95,3 +95,16 @@ Status as of 0.1.0.
     - Not done: window choice (only Hann) and a Kaiser or design by specification of the
       stop-band attenuation. Leakage inside the band of `filter_real` from non-integer cycles
       is not reduced by padding; a window would be needed there too.
+11. Documentation and repository status: **done**, except the repository metadata.
+    - Examples added: `filter_edges` (non-periodic signal with each edge mode, and plan
+      reuse) and `stream_filter` (chunked input, delay compensation). Both built with
+      `FFT_BUILD_EXAMPLES`, warnings clean; the output matches the measurements above.
+    - CI: the `coverage` job of `main` runs and its "Upload to Codecov" step succeeds
+      (run 47071965717 and the runs before it). The badge therefore points to real uploads.
+      I cannot see the Codecov dashboard, so the percentage shown there is not verified here.
+    - Not done: repository description and topics. The session's proxy refuses repository
+      settings writes (HTTP 403). Suggested description and topics are in the note below.
+      Suggested description: "Spectrum++: C++20 Fourier transforms (1D, 2D, 3D; real;
+      Bluestein, Rader, mixed-radix) with frequency filters, edge modes, transition bands
+      and streaming FIR." Suggested topics: fft, fourier-transform, signal-processing, cpp20,
+      cmake, image-processing, dsp.

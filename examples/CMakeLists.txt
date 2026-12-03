@@ -1,8 +1,10 @@
 add_executable(fft_core_example core_example.cpp)
 add_executable(fft_advanced_example advanced_example.cpp)
 add_executable(fft_image_clean image_clean.cpp)
+add_executable(fft_filter_edges filter_edges.cpp)
+add_executable(fft_stream_filter stream_filter.cpp)
 
-foreach(example fft_core_example fft_advanced_example fft_image_clean)
+foreach(example fft_core_example fft_advanced_example fft_image_clean fft_filter_edges fft_stream_filter)
     if(FFT_BUILD_STATIC)
         target_link_libraries(${example} PRIVATE FFTStatic)
     else()
