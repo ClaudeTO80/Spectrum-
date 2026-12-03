@@ -394,13 +394,37 @@ What to know before using it:
 
 - **It is not `filter_real`.** A brick-wall mask has an infinitely long impulse response, so a
   block-wise filter must truncate it. The result differs from `filter_real` on the same data
-  by the truncation and window effects, which shrink as `taps` grows. Use `filter_real` for
-  offline work on a whole record.
+  by the truncation and window effects, which shrink as `taps` grows. For a whole record, use
+  `filter_real` (FFT mask) or `filter_record` below (FIR, zero-phase output).
 - **Delay.** The output is delayed by `delay() = (taps - 1) / 2` samples relative to an ideal
   zero-phase filter: `out[i + delay()]` corresponds to the input at `i`.
 - **Output in blocks.** `process` returns only the complete blocks, so a call may return fewer
   samples than it received. `flush` ends the stream, returns the rest, and resets the filter.
 - **Not thread-safe.** One object per stream.
+
+### Whole records: `filter_record`
+
+`StreamFilter::filter_record(x, edge)` filters a finite record with the same FIR. It returns
+`N` samples aligned with the input, so no delay has to be compensated, and it extends the
+record by `taps - 1` samples on each side with the same `EdgeMode` values as `filter_real`.
+It resets the stream, so do not call it between `process` and `flush` of a live stream.
+
+Checked against the direct sum with zero extension (largest difference below 1e-12), and an
+impulse comes out peaked at its own position.
+
+Compared with `FilterPlan` (nominal 20 Hz transition, N = 1000, fs = 1000 Hz, low-pass at
+100 Hz, sin at 47.3 Hz; errors over the first and last 100 samples and over the interior
+150 to 850):
+
+| Method                 | Start, Reflect | End, Reflect | Interior |
+| ---------------------- | -------------- | ------------ | -------- |
+| `FilterPlan`           | 0.318          | 5.4e-3       | 1.2e-4   |
+| `filter_record`        | 0.320          | 5.4e-3       | 2.6e-7   |
+
+The error at the record ends is the same for both paths with the same edge mode. Block-wise
+processing does not remove it: the overlap-add removes the wrap-around between blocks, but
+the record boundaries are still boundaries. The interior error is smaller with the FIR for
+this tone. That is one tone at one length, not a general result.
 
 Verified against the direct convolution with the same taps, for taps 3, 31 and 255 and block
 sizes 17, 64 and the default, with random chunking of the input: the largest difference is

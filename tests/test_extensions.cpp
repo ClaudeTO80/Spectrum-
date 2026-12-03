@@ -808,6 +808,54 @@ void test_transition_width_guide() {
     EXT_CHECK(interior_peak(soft16.execute(x104)) > 0.01);
 }
 
+// 11. StreamFilter::filter_record: zero-phase output aligned with the input
+
+void test_stream_filter_record() {
+    const double fs = 1000.0;
+    const std::size_t taps = 129;
+    Spectrum::StreamFilter<double> sf(fs, Spectrum::FilterType::LowPass, 100.0, 0.0, 20.0, taps, 37);
+    const std::size_t d = sf.delay();
+    const auto& h = sf.impulse_response();
+
+    // 1. Exact reference for EdgeMode::Zero: out[n] = sum_k h[k] * x[n + d - k], x zero outside.
+    const std::size_t n = 500;
+    std::vector<double> x(n);
+    for (std::size_t i = 0; i < n; ++i)
+        x[i] = std::sin(0.31 * static_cast<double>(i)) + 0.2 * std::cos(2.7 * static_cast<double>(i));
+    const auto out = sf.filter_record(x, Spectrum::EdgeMode::Zero);
+    EXT_CHECK(out.size() == n);
+    double worst = 0.0;
+    for (std::size_t i = 0; i < n; ++i) {
+        double ref = 0.0;
+        for (std::size_t k = 0; k < taps; ++k) {
+            const std::ptrdiff_t j = static_cast<std::ptrdiff_t>(i + d) - static_cast<std::ptrdiff_t>(k);
+            if (j >= 0 && j < static_cast<std::ptrdiff_t>(n))
+                ref += h[k] * x[static_cast<std::size_t>(j)];
+        }
+        worst = std::max(worst, std::abs(out[i] - ref));
+    }
+    EXT_CHECK(worst < 1e-12);
+
+    // 2. Alignment: an impulse at p gives its peak at p, with no delay left to compensate.
+    std::vector<double> imp(n, 0.0);
+    imp[250] = 1.0;
+    const auto r = sf.filter_record(imp, Spectrum::EdgeMode::Zero);
+    std::size_t peak = 0;
+    for (std::size_t i = 1; i < r.size(); ++i)
+        if (std::abs(r[i]) > std::abs(r[peak]))
+            peak = i;
+    EXT_CHECK(peak == 250);
+
+    // 3. Every edge mode returns in.size() samples, including records shorter than the kernel.
+    for (Spectrum::EdgeMode e : {Spectrum::EdgeMode::Periodic, Spectrum::EdgeMode::Zero,
+                                 Spectrum::EdgeMode::Reflect}) {
+        const std::vector<double> short_in(10, 1.0);
+        EXT_CHECK(sf.filter_record(short_in, e).size() == 10);
+        EXT_CHECK(sf.filter_record(x, e).size() == n);
+    }
+    EXT_CHECK(sf.filter_record(std::span<const double>{}, Spectrum::EdgeMode::Reflect).empty());
+}
+
 } // namespace
 
 int main() {
@@ -821,6 +869,7 @@ int main() {
     test_workspace_buffers();
     test_frequency_axes();
     test_transition_width_guide();
+    test_stream_filter_record();
 
     if (g_failures != 0) {
         std::cerr << g_failures << " check(s) failed\n";

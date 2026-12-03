@@ -152,6 +152,46 @@ public:
         produced_ = 0;
     }
 
+    /**
+     * @brief Zero-phase filtering of a whole finite record, aligned with the input.
+     *
+     * Output sample n is the filter's response centred on input sample n, so no
+     * delay() has to be compensated. The record is first extended by taps - 1 samples on
+     * each side according to @p edge (the same modes as FilterPlan), then filtered by
+     * overlap-add. Output sample n is therefore sum_k h[k] * x_ext[n + delay() + taps - 1 - k].
+     *
+     * Resets the stream: do not call it between process() and flush() of a live stream.
+     *
+     * @param in   The record, of any length.
+     * @param edge How the record is extended at both ends.
+     * @return     in.size() samples.
+     */
+    [[nodiscard]] std::vector<T> filter_record(std::span<const T> in,
+                                               EdgeMode edge = EdgeMode::Periodic) {
+        const std::size_t n = in.size();
+        if (n == 0)
+            return {};
+        const std::size_t pad = taps_ - 1;
+        const auto len = static_cast<std::ptrdiff_t>(n);
+        std::vector<T> ext(n + 2 * pad);
+        for (std::size_t j = 0; j < ext.size(); ++j) {
+            const std::ptrdiff_t s = detail::source_index(
+                edge, static_cast<std::ptrdiff_t>(j) - static_cast<std::ptrdiff_t>(pad), len);
+            ext[j] = s < 0 ? T{0} : in[static_cast<std::size_t>(s)];
+        }
+
+        reset();
+        std::vector<T> y = process(ext);
+        const std::vector<T> rest = flush();    // flush() also resets the stream
+        y.insert(y.end(), rest.begin(), rest.end());
+
+        std::vector<T> out(n);
+        const std::size_t offset = delay() + pad;
+        for (std::size_t i = 0; i < n; ++i)
+            out[i] = y[offset + i];
+        return out;
+    }
+
 private:
     /// Designs the causal taps from the mask, sampled on a grid much finer than the taps.
     void design(T sample_rate, FilterType type, T cutoff_low, T cutoff_high, T transition) {
