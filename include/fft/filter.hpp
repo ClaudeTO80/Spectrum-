@@ -92,19 +92,37 @@ enum class EdgeMode : std::uint8_t {
 namespace detail {
 
 /**
- * @brief Whether a frequency @p f survives the mask of the given type.
+ * @brief Tolerance on the comparison of a bin frequency with a cutoff.
+ *
+ * Bin frequencies are computed as k * step, which carries a rounding error of a few
+ * units in the last place of the largest frequency involved. Without a tolerance, a
+ * cutoff equal to a bin frequency could fall on either side of it depending on that
+ * rounding. The tolerance is 16 units of machine epsilon times @p scale, where
+ * @p scale is the largest frequency of the axis (fs/2 in 1D, sqrt(0.5) in 2D).
  */
 template<std::floating_point T>
-[[nodiscard]] constexpr bool keep_frequency(FilterType type, T f, T lo, T hi) noexcept {
+[[nodiscard]] constexpr T cutoff_tolerance(T scale) noexcept {
+    return T{16} * std::numeric_limits<T>::epsilon() * scale;
+}
+
+/**
+ * @brief Whether a frequency @p f survives the mask of the given type.
+ *
+ * The four masks are exact complements for every @p tol: LowPass keeps f <= lo + tol and
+ * HighPass keeps f > lo + tol; BandPass keeps [lo - tol, hi + tol] and BandStop keeps the
+ * rest.
+ */
+template<std::floating_point T>
+[[nodiscard]] constexpr bool keep_frequency(FilterType type, T f, T lo, T hi, T tol) noexcept {
     switch (type) {
     case FilterType::LowPass:
-        return f <= lo;
+        return f <= lo + tol;
     case FilterType::HighPass:
-        return f > lo;
+        return f > lo + tol;
     case FilterType::BandPass:
-        return f >= lo && f <= hi;
+        return f >= lo - tol && f <= hi + tol;
     case FilterType::BandStop:
-        return f < lo || f > hi;
+        return f < lo - tol || f > hi + tol;
     }
     return false;
 }
@@ -149,9 +167,9 @@ template<std::floating_point T>
  * raised-cosine edge of total width @p transition centred on the cutoff.
  */
 template<std::floating_point T>
-[[nodiscard]] T mask_gain(FilterType type, T f, T lo, T hi, T transition) noexcept {
+[[nodiscard]] T mask_gain(FilterType type, T f, T lo, T hi, T transition, T tol) noexcept {
     if (!(transition > T{0}))
-        return keep_frequency(type, f, lo, hi) ? T{1} : T{0};
+        return keep_frequency(type, f, lo, hi, tol) ? T{1} : T{0};
 
     const T half = transition / T{2};
     const T rising_lo = raised_cosine_step(f, lo, half);
@@ -263,10 +281,11 @@ public:
 
         const std::size_t m = plan_.size();
         const T bin_width = sample_rate / static_cast<T>(m);
+        const T tol = detail::cutoff_tolerance(sample_rate / T{2});
         gain_.resize(plan_.spectrum_size());
         for (std::size_t k = 0; k < gain_.size(); ++k) {
             const T f = static_cast<T>(k) * bin_width;
-            gain_[k] = detail::mask_gain(type, f, cutoff_low, cutoff_high, transition);
+            gain_[k] = detail::mask_gain(type, f, cutoff_low, cutoff_high, transition, tol);
         }
     }
 
@@ -395,13 +414,14 @@ public:
         const std::size_t full_cols = padded_cols();
         const T inv_rows = T{1} / static_cast<T>(full_rows);
         const T inv_cols = T{1} / static_cast<T>(full_cols);
+        const T tol = detail::cutoff_tolerance(std::sqrt(T{0.5}));
         gain_.resize(big_rows * half);
         for (std::size_t ky = 0; ky < big_rows; ++ky) {
             const T fy = static_cast<T>(std::min(ky, full_rows - ky)) * inv_rows;
             for (std::size_t kx = 0; kx < half; ++kx) {
                 const T fx = static_cast<T>(std::min(kx, full_cols - kx)) * inv_cols;
                 gain_[ky * half + kx] = detail::mask_gain(type, std::sqrt(fx * fx + fy * fy),
-                                                          cutoff_low, cutoff_high, transition);
+                                                          cutoff_low, cutoff_high, transition, tol);
             }
         }
     }

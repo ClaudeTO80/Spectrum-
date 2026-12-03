@@ -83,6 +83,15 @@ Status as of 0.1.0.
       be better. The padded transform costs about 2.7 times the periodic one.
     - `FilterPlan` and `FilterPlan2D` precompute the transform and the mask. Measured at
       N=4096, periodic, double: 110 us per call one-shot, 46 us per call with a reused plan.
-    - Not done: streaming (overlap-add or overlap-save) for records of unbounded length.
-      Leakage inside the band from non-integer cycles is also not reduced by padding; a
-      window would be needed and is not designed yet.
+    - Done: `StreamFilter`, a causal FIR with overlap-add, designed from the same mask
+      (Hann window, delay (taps-1)/2). Checked against the direct convolution to about
+      1e-15 for taps 3, 31, 255 and several block sizes and chunkings. It is an
+      approximation of `filter_real`, not an identical result. Measured: 90 Hz tone within
+      0.1% in the pass band, 300 Hz tone about 130 dB down, 0.9 ms per 44100 samples at
+      255 taps.
+    - Done: cutoff tolerance. A cutoff equal to a bin frequency kept or dropped the bin
+      depending on rounding (76 of 3899 double, 116 of 3899 float cases). Now the masks
+      use a tolerance of 16 eps fs/2, and the four masks remain exact complements.
+    - Not done: window choice (only Hann) and a Kaiser or design by specification of the
+      stop-band attenuation. Leakage inside the band of `filter_real` from non-integer cycles
+      is not reduced by padding; a window would be needed there too.

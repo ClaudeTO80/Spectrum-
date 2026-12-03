@@ -36,6 +36,8 @@ Implemented:
 - Transition bands in the filters, to reduce the ringing of brick-wall masks.
 - Edge modes for the filters (zero and reflection padding), to reduce the errors at the ends
   of the record, and reusable `FilterPlan` / `FilterPlan2D` objects for repeated filtering.
+- `StreamFilter`: block-wise (streaming) causal FIR filtering by overlap-add, designed from
+  the same masks.
 
 Not yet implemented: explicit SIMD kernels (see the roadmap for the evaluation). See [docs/roadmap.md](docs/roadmap.md).
 
@@ -219,7 +221,12 @@ int main() {
 
 The mask types are `LowPass` (keeps `f <= cutoff_low`), `HighPass` (keeps `f > cutoff_low`),
 `BandPass` (keeps `cutoff_low <= f <= cutoff_high`) and `BandStop` (its complement).
-A low-pass and a high-pass with the same cutoff sum to the input.
+A low-pass and a high-pass with the same cutoff sum to the input. A tone whose frequency
+equals the cutoff exactly is kept by the low-pass and removed by the high-pass: the cutoff
+comparison has a tolerance of 16 units of machine epsilon times fs/2, which absorbs the
+rounding of the bin frequencies `k * fs / N`. Before that tolerance, a cutoff on a bin
+frequency could drop the bin for some combinations of fs and N (76 of 3899 double
+cases and 116 of 3899 float cases in a scan).
 
 With the default `transition = 0` the mask is brick-wall, so a sinusoid that does not
 complete an integer number of cycles over the record leaks into neighbouring bins, and
@@ -310,6 +317,46 @@ is unchanged within noise. The one-argument `execute(span)` allocates a workspac
 output on each call; the workspace overload reuses the transform scratch, but the spectrum
 and, with padding, the padded buffers are still allocated per call.
 `FilterPlan2D` has the same interface for planes.
+
+### Streaming filter
+
+`filter_real` needs the whole record. For a signal that arrives in blocks, `StreamFilter`
+applies a causal FIR filter by overlap-add. The filter is designed from the same mask (with
+its transition band), sampled on a fine grid, windowed with a Hann window and delayed so
+that it is causal:
+
+```cpp
+Spectrum::StreamFilter<double> sf(fs, Spectrum::FilterType::LowPass, 100.0, 0.0, 0.0,
+                                  255 /* taps, odd */, 0 /* block: taps */);
+std::vector<double> out;
+for (const auto& chunk : chunks) {                 // arbitrary chunk sizes
+    auto y = sf.process(chunk);                    // completed output samples
+    out.insert(out.end(), y.begin(), y.end());
+}
+auto rest = sf.flush();                            // total length N + taps - 1
+out.insert(out.end(), rest.begin(), rest.end());
+```
+
+What to know before using it:
+
+- **It is not `filter_real`.** A brick-wall mask has an infinitely long impulse response, so a
+  block-wise filter must truncate it. The result differs from `filter_real` on the same data
+  by the truncation and window effects, which shrink as `taps` grows. Use `filter_real` for
+  offline work on a whole record.
+- **Delay.** The output is delayed by `delay() = (taps - 1) / 2` samples relative to an ideal
+  zero-phase filter: `out[i + delay()]` corresponds to the input at `i`.
+- **Output in blocks.** `process` returns only the complete blocks, so a call may return fewer
+  samples than it received. `flush` ends the stream, returns the rest, and resets the filter.
+- **Not thread-safe.** One object per stream.
+
+Verified against the direct convolution with the same taps, for taps 3, 31 and 255 and block
+sizes 17, 64 and the default, with random chunking of the input: the largest difference is
+about 1e-15 (double). That check found a bug, which is fixed: when the block is shorter than
+the filter, the overlap has to be accumulated over several blocks. In the frequency response
+(taps = 255, fs = 1000 Hz, low-pass at 100 Hz) a 90 Hz tone keeps its amplitude within 0.1%,
+and a 300 Hz tone is attenuated by about 130 dB. A 30 Hz tone is aligned with the input after
+the delay to about 7e-6. The timing is 0.9 ms for 44100 samples with 255 taps, in double
+precision, on this machine.
 
 ### Image cleaning
 
@@ -404,8 +451,10 @@ The test suite has five executables:
   transforms, real-valued input (Hermitian spectrum, real inverse), the filters, and
   argument validation.
 - `fft_extension_tests`: in-place 1D transforms, real N-D transforms, the 2D real simple
-  API, transition bands, edge modes, and `FilterPlan` / `FilterPlan2D` (reuse, complement
-  property with padding, invalid arguments).
+  API, transition bands, edge modes, `FilterPlan` / `FilterPlan2D` (reuse, complement
+  property with padding, invalid arguments), cutoffs on bin frequencies, and `StreamFilter`
+  (equality with the direct convolution for several blocks and chunkings, frequency response,
+  alignment, invalid arguments).
 - `fft_image_tests`: PNG round trip through stb, and a low-pass filter applied to a noisy
   image (checks a PSNR gain of at least 6 dB).
 - `fft_stress_tests`: large inputs (up to 2^20 points in 1D, 1024x1024 in 2D, 128^3 in 3D),

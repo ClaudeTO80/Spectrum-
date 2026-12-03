@@ -513,6 +513,132 @@ void test_edge_modes_and_plans() {
     EXT_CHECK(er < ep);
 }
 
+// ---------------------------------------------------------------------------
+// 6. A tone exactly at a cutoff is kept by LowPass and removed by HighPass
+// ---------------------------------------------------------------------------
+
+void test_cutoff_on_bin_frequency() {
+    // These combinations failed before the cutoff tolerance was added: the bin at the
+    // cutoff was dropped by the low-pass (76 of 3899 bins in double, 116 in float).
+    struct Case { double fs; std::size_t n; };
+    for (const Case c : {Case{44100.0, 1000}, Case{1000.0, 1500}, Case{48000.0, 1024}}) {
+        for (std::size_t k = 1; k < c.n / 2; k += 7) {
+            const double f = static_cast<double>(k) * c.fs / static_cast<double>(c.n);
+            std::vector<double> x(c.n);
+            for (std::size_t i = 0; i < c.n; ++i)
+                x[i] = std::cos(2.0 * std::numbers::pi * static_cast<double>(k * i) / static_cast<double>(c.n));
+            const auto lp = Spectrum::filter_real(x, c.fs, Spectrum::FilterType::LowPass, f);
+            const auto hp = Spectrum::filter_real(x, c.fs, Spectrum::FilterType::HighPass, f);
+            EXT_CHECK(max_abs_diff(lp, x) < 1e-6);
+            double hp_peak = 0.0;
+            for (const double v : hp)
+                hp_peak = std::max(hp_peak, std::abs(v));
+            EXT_CHECK(hp_peak < 1e-6);
+        }
+    }
+    // The same at single precision, with its own tolerance.
+    const std::size_t n = 1500;
+    const float fs = 1000.0f;
+    for (std::size_t k = 1; k < n / 2; k += 7) {
+        const float f = static_cast<float>(k) * fs / static_cast<float>(n);
+        std::vector<float> x(n);
+        for (std::size_t i = 0; i < n; ++i)
+            x[i] = std::cos(2.0f * std::numbers::pi_v<float> * static_cast<float>(k * i) / static_cast<float>(n));
+        const auto lp = Spectrum::filter_real(x, fs, Spectrum::FilterType::LowPass, f);
+        double worst = 0.0;
+        for (std::size_t i = 0; i < n; ++i)
+            worst = std::max(worst, static_cast<double>(std::abs(lp[i] - x[i])));
+        EXT_CHECK(worst < 1e-3);
+    }
+}
+
+// ---------------------------------------------------------------------------
+// 7. StreamFilter: overlap-add block filtering
+// ---------------------------------------------------------------------------
+
+void test_stream_filter() {
+    // Streamed output equals the direct causal convolution with the same taps, for any
+    // block size (including blocks shorter than the filter) and any chunking of the input.
+    const std::size_t n = 5000;
+    const auto x = real_input(n, 17u);
+    std::uint32_t rng = 99u;
+    auto next_chunk = [&rng]() {
+        rng = rng * 1664525u + 1013904223u;
+        return static_cast<std::size_t>(1 + (rng >> 8) % 300);
+    };
+    for (const std::size_t taps : {std::size_t{3}, std::size_t{31}, std::size_t{255}}) {
+        for (const std::size_t block : {std::size_t{0}, std::size_t{17}, std::size_t{64}}) {
+            Spectrum::StreamFilter<double> sf(1000.0, Spectrum::FilterType::LowPass, 100.0, 0.0,
+                                              0.0, taps, block);
+            const auto& h = sf.impulse_response();
+            std::vector<double> direct(n + taps - 1, 0.0);
+            for (std::size_t m = 0; m < direct.size(); ++m)
+                for (std::size_t k = 0; k < taps; ++k)
+                    if (m >= k && m - k < n)
+                        direct[m] += h[k] * x[m - k];
+
+            std::vector<double> got;
+            std::size_t pos = 0;
+            while (pos < n) {
+                const std::size_t c = std::min(next_chunk(), n - pos);
+                const auto part = sf.process(std::span<const double>(x.data() + pos, c));
+                got.insert(got.end(), part.begin(), part.end());
+                pos += c;
+            }
+            const auto tail = sf.flush();
+            got.insert(got.end(), tail.begin(), tail.end());
+            EXT_CHECK(got.size() == direct.size());
+            EXT_CHECK(max_abs_diff(got, direct) < 1e-12);
+        }
+    }
+
+    // Frequency response and alignment: K = 255, fs = 1000, low-pass at 100 Hz.
+    constexpr double fs = 1000.0;
+    constexpr std::size_t taps = 255, m = 4000;
+    for (const double f : {30.0, 90.0}) { // pass band
+        Spectrum::StreamFilter<double> sf(fs, Spectrum::FilterType::LowPass, 100.0, 0.0, 0.0, taps);
+        std::vector<double> in(m);
+        for (std::size_t i = 0; i < m; ++i)
+            in[i] = std::cos(2.0 * std::numbers::pi * f * static_cast<double>(i) / fs);
+        auto y = sf.process(in);
+        const auto t = sf.flush();
+        y.insert(y.end(), t.begin(), t.end());
+        // The output is delayed by delay() samples: y[i + delay] matches in[i].
+        double err = 0.0;
+        for (std::size_t i = taps; i + sf.delay() < m; ++i)
+            err = std::max(err, std::abs(y[i + sf.delay()] - in[i]));
+        std::cout << "stream pass band " << f << " Hz: aligned error " << err << '\n';
+        EXT_CHECK(err < 1e-2);
+    }
+    {
+        Spectrum::StreamFilter<double> sf(fs, Spectrum::FilterType::LowPass, 100.0, 0.0, 0.0, taps);
+        std::vector<double> in(m);
+        for (std::size_t i = 0; i < m; ++i)
+            in[i] = std::cos(2.0 * std::numbers::pi * 300.0 * static_cast<double>(i) / fs);
+        auto y = sf.process(in);
+        double peak = 0.0;
+        for (std::size_t i = taps; i < y.size(); ++i)
+            peak = std::max(peak, std::abs(y[i]));
+        std::cout << "stream stop band 300 Hz: peak " << peak << '\n';
+        EXT_CHECK(peak < 1e-4);
+    }
+    EXT_CHECK(Spectrum::StreamFilter<double>(fs, Spectrum::FilterType::LowPass, 100.0, 0.0, 0.0, 255).delay() == 127);
+
+    // Invalid arguments.
+    auto rejects = [](auto&& make) {
+        try {
+            make();
+        } catch (const Spectrum::InvalidSizeException&) {
+            return true;
+        }
+        return false;
+    };
+    EXT_CHECK(rejects([&] { Spectrum::StreamFilter<double>(fs, Spectrum::FilterType::LowPass, 100.0, 0.0, 0.0, 4); }));
+    EXT_CHECK(rejects([&] { Spectrum::StreamFilter<double>(fs, Spectrum::FilterType::LowPass, 100.0, 0.0, 0.0, 1); }));
+    EXT_CHECK(rejects([&] { Spectrum::StreamFilter<double>(0.0, Spectrum::FilterType::LowPass, 10.0, 0.0, 0.0, 31); }));
+    EXT_CHECK(rejects([&] { Spectrum::StreamFilter<double>(fs, Spectrum::FilterType::LowPass, 600.0, 0.0, 0.0, 31); }));
+}
+
 } // namespace
 
 int main() {
@@ -521,6 +647,8 @@ int main() {
     test_simple_real_2d();
     test_transition_filters();
     test_edge_modes_and_plans();
+    test_cutoff_on_bin_frequency();
+    test_stream_filter();
 
     if (g_failures != 0) {
         std::cerr << g_failures << " check(s) failed\n";
