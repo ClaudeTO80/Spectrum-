@@ -639,6 +639,61 @@ void test_stream_filter() {
     EXT_CHECK(rejects([&] { Spectrum::StreamFilter<double>(fs, Spectrum::FilterType::LowPass, 600.0, 0.0, 0.0, 31); }));
 }
 
+// 8. Workspace buffers: a caller-owned workspace gives the same result as the one-shot path
+//    and grows when it is too small. Allocation-freedom is checked separately (see docs).
+
+void test_workspace_buffers() {
+    const std::size_t n = 1000;
+    const double fs = 1000.0;
+    std::vector<double> x(n);
+    for (std::size_t i = 0; i < n; ++i)
+        x[i] = std::sin(0.05 * static_cast<double>(i)) + 0.3 * std::cos(1.3 * static_cast<double>(i));
+
+    for (Spectrum::EdgeMode e : {Spectrum::EdgeMode::Periodic, Spectrum::EdgeMode::Zero,
+                                 Spectrum::EdgeMode::Reflect}) {
+        Spectrum::FilterPlan<double> plan(n, fs, Spectrum::FilterType::LowPass, 100.0, 0.0, 20.0, e);
+        const std::vector<double> ref = plan.execute(x);
+
+        auto ws = plan.make_workspace();
+        std::vector<double> out(n);
+        plan.execute(x, out, ws);
+        EXT_CHECK(out == ref);
+        plan.execute(x, out, ws);                     // reuse of the same workspace
+        EXT_CHECK(out == ref);
+
+        Spectrum::Workspace<double> empty;            // too small: must be grown
+        plan.execute(x, out, empty);
+        EXT_CHECK(out == ref);
+        EXT_CHECK(empty.spectrum_capacity() >= plan.padded_size() / 2 + 1);
+    }
+
+    // One workspace shared by two plans of different sizes.
+    Spectrum::FilterPlan<double> small(64, fs, Spectrum::FilterType::HighPass, 50.0, 0.0, 0.0,
+                                       Spectrum::EdgeMode::Reflect);
+    Spectrum::FilterPlan<double> large(n, fs, Spectrum::FilterType::HighPass, 50.0, 0.0, 0.0,
+                                       Spectrum::EdgeMode::Reflect);
+    Spectrum::Workspace<double> shared;
+    std::vector<double> small_in(x.begin(), x.begin() + 64), small_out(64);
+    small.execute(small_in, small_out, shared);
+    EXT_CHECK(small_out == small.execute(small_in));
+    std::vector<double> large_out(n);
+    large.execute(x, large_out, shared);
+    EXT_CHECK(large_out == large.execute(x));
+
+    // 2D plane with padding.
+    const std::size_t R = 40, C = 24;
+    std::vector<double> img(R * C);
+    for (std::size_t i = 0; i < img.size(); ++i)
+        img[i] = std::sin(0.1 * static_cast<double>(i));
+    Spectrum::FilterPlan2D<double> plane(R, C, Spectrum::FilterType::LowPass, 0.2, 0.0, 0.05,
+                                         Spectrum::EdgeMode::Reflect);
+    const std::vector<double> ref2 = plane.execute(img);
+    auto ws2 = plane.make_workspace();
+    std::vector<double> out2(R * C);
+    plane.execute(img, out2, ws2);
+    EXT_CHECK(out2 == ref2);
+}
+
 } // namespace
 
 int main() {
@@ -649,6 +704,7 @@ int main() {
     test_edge_modes_and_plans();
     test_cutoff_on_bin_frequency();
     test_stream_filter();
+    test_workspace_buffers();
 
     if (g_failures != 0) {
         std::cerr << g_failures << " check(s) failed\n";

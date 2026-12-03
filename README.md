@@ -304,18 +304,19 @@ its own input and output buffers, and a `Workspace` per thread.
 ```cpp
 Spectrum::FilterPlan<double> plan(1000, 1000.0, Spectrum::FilterType::LowPass, 100.0,
                                   0.0, 0.0, Spectrum::EdgeMode::Reflect);
-Spectrum::Workspace<double> ws(plan.workspace_size());
+auto ws = plan.make_workspace();              // sizes every buffer for this plan
 std::vector<double> out(plan.size());
 for (const auto& record : records)            // each of size 1000
-    plan.execute(record, std::span<double>(out), ws);
+    plan.execute(record, std::span<double>(out), ws);   // no heap allocation
 ```
 
 Measured at N = 4096, periodic, double precision: about 110 µs per call with the one-shot
 `filter_real` against about 46 µs per call with a reused `FilterPlan` (the periodic
 transform, the mask and the output buffer are the same in both). The one-shot function
-is unchanged within noise. The one-argument `execute(span)` allocates a workspace and the
-output on each call; the workspace overload reuses the transform scratch, but the spectrum
-and, with padding, the padded buffers are still allocated per call.
+is unchanged within noise. The workspace overload of `execute()` performs no heap allocation
+once the workspace is sized (`make_workspace()` does this): the transform scratch, the spectrum
+and, with padding, the padded record all live in the `Workspace`. The one-argument
+`execute(span)` allocates the workspace and the output on each call.
 `FilterPlan2D` has the same interface for planes.
 
 ### Streaming filter
@@ -415,8 +416,11 @@ itself does not depend on stb.
 `RealFFTPlan::workspace_size()` is twice the inner length plus the inner plan's scratch.
 
 Pass a `Spectrum::Workspace` to reuse its memory across calls, and across plans, as long
-as no two calls use it at the same time. The three-argument `execute()` creates a
-temporary workspace, so it allocates for the algorithms above.
+as no two calls use it at the same time. A workspace holds three independent buffers: the
+transform scratch (`data()`), the filter spectrum (`spectrum_data()`) and a real buffer for
+edge-padded records (`real_data()`). Filter plans size all three; `Workspace` grows any
+buffer that is too small. The three-argument transform `execute()` creates a temporary
+workspace, so it allocates for the algorithms above.
 
 ### Thread safety
 
