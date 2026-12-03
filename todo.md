@@ -43,6 +43,28 @@ library's algorithmic work; this file tracks the work that is not on the roadmap
       difference. The earlier 178 ms and 116 ms came from single measurements and are
       treated as noise.
 
+## Filters: review follow-ups (2026-12-03)
+
+Ordered by importance. Measurements are in `docs/roadmap.md`, item 10.
+
+- [ ] Threaded overload of `FilterPlan::execute_batch`: one workspace per thread, blocks of
+      records per thread, `std::thread`, C++20. Open. It needs its own measurement, following
+      the 2D threaded overload (1.2 to 2.1 times faster with 2 threads on this VM).
+- [ ] Butterfly for large odd factors and fusion of the twiddle pass into the butterfly pass.
+      Open and deliberately not started: the estimated gain for the fusion is about 10%, so it
+      needs a measurement cycle of its own, not a fast change.
+- [ ] Repository description and topics: not set. The proxy refuses repository settings
+      writes (`PATCH repos/...` and `PUT .../topics` return 403). To set them by hand, use the
+      description and topics suggested in the commit message of this branch.
+- [x] Kaiser design by attenuation: the formula is conservative for the raised-cosine masks.
+      Checked by a one-sided test in `test_kaiser_and_batch` (`tests/test_extensions.cpp`).
+- [x] Ringing on steps: the lever is the transition width of the mask, not the window (8.2%
+      overshoot at 40 Hz, 0.4% at 200 Hz, for both Hann and Kaiser at equal taps). Recorded in
+      `docs/roadmap.md`, item 10. No code change.
+- [x] Edge padding: kept at N/2. A shorter pad does not reduce the band-pass error (0.6 to 0.9
+      for every pad length), because the leakage is at the band edges, not at the record edge.
+      Recorded in `docs/roadmap.md`, item 10. No code change.
+
 ## Documentation
 
 - [x] Fixed the garbled sentence in `docs/roadmap.md`, item 7 (SIMD).
