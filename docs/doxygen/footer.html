@@ -25,5 +25,17 @@
 $generatedby&#160;<a href="https://www.doxygen.org/index.html" target="_blank" rel="noopener noreferrer">doxygen</a> $doxygenversion
 </small></address>
 <!--END !GENERATE_TREEVIEW-->
+<script>
+/* Open external links in a new tab on every generated page, including the
+   README and the markdown pages (their links cannot carry target= in markdown). */
+document.addEventListener("DOMContentLoaded", function () {
+  document.querySelectorAll('a[href^="http://"], a[href^="https://"]').forEach(function (a) {
+    if (!a.target) {
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+    }
+  });
+});
+</script>
 </body>
 </html>
