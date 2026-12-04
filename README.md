@@ -1,7 +1,9 @@
 # Spectrum++
 
 <p align="center">
-  <img src="docs/assets/spectrum-logo.png" alt="Spectrum++ logo" width="520">
+
+  ![Spectrum++ logo](docs/assets/spectrum-logo.png)
+
 </p>
 
 <p align="center">
