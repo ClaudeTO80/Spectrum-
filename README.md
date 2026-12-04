@@ -15,6 +15,8 @@
   <a href="https://codecov.io/gh/ClaudeTO80/Spectrum-"><img src="https://codecov.io/gh/ClaudeTO80/Spectrum-/graph/badge.svg" alt="Test coverage"></a>
 </p>
 
+**Documentation:** https://claudeto80.github.io/Spectrum-/
+
 A standalone C++20 Fourier transform library, published under the `Spectrum` namespace. The current release implements
 complex one-dimensional transforms in single and double precision, with an
 architecture prepared for 2D and 3D transforms.
