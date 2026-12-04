@@ -1,0 +1,223 @@
+/*
+ * Spectrum++ theme for the Doxygen manual.
+ *
+ * Palette sampled from docs/assets/spectrum-icon.png:
+ *   navy   #081828   hexagon background
+ *   blue   #5878f8   bars, primary accent
+ *   sky    #48a8f8   secondary accent
+ *   cyan   #38b8f8   bright accent (dark theme links)
+ *   violet #6868f8   visited links, footer gradient
+ *
+ * Doxygen defines its colours as CSS custom properties on two selectors:
+ *   html            light theme (default)
+ *   html.dark-mode  dark theme (set by the TOGGLE button or by the system preference)
+ * Both are overridden here with the same specificity, and this file is loaded after doxygen.css.
+ */
+
+/* ---------- Light theme ---------- */
+html {
+  --page-background-color: #ffffff;
+  --page-foreground-color: #0b1a2e;
+  --page-link-color: #3550c8;
+  --page-visited-link-color: #5b43c4;
+
+  --index-odd-item-bg-color: #f3f6ff;
+  --index-even-item-bg-color: #ffffff;
+  --index-header-color: #081828;
+  --index-separator-color: #b9c8f5;
+
+  --header-background-color: #f4f7ff;
+  --header-separator-color: #b9c8f5;
+  --group-header-separator-color: #5878f8;
+  --group-header-color: #14246b;
+  --footer-foreground-color: #2a3f73;
+
+  --title-background-color: #ffffff;
+  --title-separator-color: #5878f8;
+  --directory-separator-color: #5878f8;
+  --separator-color: #3a5bd6;
+  --blockquote-background-color: #f1f5ff;
+  --blockquote-border-color: #48a8f8;
+  --scrollbar-thumb-color: #5878f8;
+  --scrollbar-background-color: #f4f7ff;
+
+  --icon-background-color: #3a5bd6;
+  --label-background-color: #3a5bd6;
+  --memdecl-background-color: #f4f7ff;
+  --memdef-title-background-color: #dbe3fb;
+  --memdef-proto-background-color: #d2dcfa;
+  --memdef-proto-text-color: #0a1a4f;
+  --memdef-border-color: #7f98ec;
+  --memdef-param-name-color: #8a2a4a;
+
+  --table-header-background-color: #14246b;
+  --table-header-foreground-color: #ffffff;
+  --table-cell-border-color: #14246b;
+
+  --nav-background-color: #f4f7ff;
+  --nav-foreground-color: #14246b;
+  --nav-text-normal-color: #0a1a4f;
+  --nav-arrow-color: #5878f8;
+  --nav-arrow-selected-color: #5878f8;
+  --nav-breadcrumb-border-color: #b9c8f5;
+
+  --toc-background-color: #eef3ff;
+  --toc-border-color: #c3d1f7;
+  --toc-header-color: #3550c8;
+
+  --search-filter-background-color: #f4f7ff;
+  --search-filter-border-color: #5878f8;
+  --search-filter-highlight-bg-color: #3550c8;
+  --search-results-foreground-color: #14246b;
+  --search-results-background-color: #e6edff;
+  --search-results-border-color: #3a5bd6;
+
+  --tooltip-background-color: #f4f7ff;
+  --tooltip-border-color: #5878f8;
+  --tooltip-link-color: #3550c8;
+}
+
+/* ---------- Dark theme (TOGGLE button or system preference) ---------- */
+html.dark-mode {
+  --page-background-color: #081828;
+  --page-foreground-color: #d6e2f5;
+  --page-link-color: #38b8f8;
+  --page-visited-link-color: #a9a6ff;
+
+  --index-odd-item-bg-color: #0c2036;
+  --index-even-item-bg-color: #081828;
+  --index-header-color: #d6e2f5;
+  --index-separator-color: #1f3a60;
+
+  --header-background-color: #0b1f35;
+  --header-separator-color: #1f3a60;
+  --group-header-separator-color: #5878f8;
+  --group-header-color: #9fb9f5;
+  --footer-foreground-color: #7fa0d6;
+
+  --title-background-color: #081828;
+  --title-separator-color: #5878f8;
+  --directory-separator-color: #3a5bd6;
+  --separator-color: #3a5bd6;
+  --blockquote-background-color: #0c2036;
+  --blockquote-border-color: #48a8f8;
+  --scrollbar-thumb-color: #3a5bd6;
+  --scrollbar-background-color: #0b1f35;
+
+  --icon-background-color: #5878f8;
+  --label-background-color: #3a5bd6;
+  --memdecl-background-color: #0b1f35;
+  --memdef-title-background-color: #12294a;
+  --memdef-proto-background-color: #132c50;
+  --memdef-proto-text-color: #cfe0ff;
+  --memdef-border-color: #3a5bd6;
+  --memdef-doc-background-color: #081828;
+  --memdef-param-name-color: #f4a8c0;
+
+  --table-header-background-color: #12294a;
+  --table-header-foreground-color: #e6f0ff;
+  --table-cell-border-color: #1f3a60;
+
+  --nav-background-color: #0b1f35;
+  --nav-foreground-color: #9fb9f5;
+  --nav-text-normal-color: #b8cdf2;
+  --nav-arrow-color: #5878f8;
+  --nav-arrow-selected-color: #38b8f8;
+  --nav-breadcrumb-border-color: #1f3a60;
+
+  --toc-background-color: #0c2036;
+  --toc-border-color: #1f3a60;
+  --toc-header-color: #7fb8ff;
+
+  --search-background-color: #081828;
+  --search-foreground-color: #7f93b3;
+  --search-active-color: #ffffff;
+  --search-filter-background-color: #0b1f35;
+  --search-filter-foreground-color: #d6e2f5;
+  --search-filter-border-color: #5878f8;
+  --search-filter-highlight-bg-color: #3a5bd6;
+  --search-results-foreground-color: #cfe0ff;
+  --search-results-background-color: #12294a;
+  --search-results-border-color: #1f3a60;
+
+  --fragment-background-color: #0b1f35;
+  --fragment-border-color: #1f3a60;
+  --fragment-foreground-color: #d6e2f5;
+  --fragment-lineno-background-color: #0c2036;
+  --fragment-lineno-border-color: #1f3a60;
+  --fragment-lineno-foreground-color: #7fa0d6;
+
+  --tooltip-background-color: #0c2036;
+  --tooltip-foreground-color: #d6e2f5;
+  --tooltip-border-color: #3a5bd6;
+  --tooltip-link-color: #7fb8ff;
+}
+
+/* ---------- Project logo and title: a small icon on the left ---------- */
+#projectlogo img {
+  max-height: 44px;
+  width: auto;
+  height: auto;
+  margin-right: 0.5em;
+}
+
+#projectname {
+  font-size: 1.9em;
+  font-weight: 700;
+  letter-spacing: 0.01em;
+}
+
+#projectnumber {
+  color: var(--page-link-color);
+  font-size: 0.6em;
+  font-weight: 600;
+}
+
+/* ---------- Footer ---------- */
+.spectrum-footer {
+  margin: 2.5em 1.5em 0;
+  padding: 1.2em 0 0.6em;
+  border-top: 3px solid transparent;
+  border-image: linear-gradient(90deg, #38b8f8, #5878f8, #6868f8) 1;
+  font-size: 13px;
+  color: var(--footer-foreground-color);
+}
+
+.spectrum-footer-main {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5em 1.5em;
+}
+
+.spectrum-footer-name {
+  font-weight: 700;
+  color: var(--page-foreground-color);
+}
+
+.spectrum-footer-version {
+  color: var(--page-link-color);
+  font-weight: 600;
+}
+
+.spectrum-footer-links a {
+  margin-right: 1.1em;
+  color: var(--page-link-color);
+  text-decoration: none;
+}
+
+.spectrum-footer-links a:hover,
+.spectrum-footer-links a:focus {
+  text-decoration: underline;
+}
+
+.spectrum-footer-generated {
+  margin-top: 0.6em;
+  font-size: 12px;
+  opacity: 0.8;
+}
+
+.spectrum-footer-generated a {
+  color: inherit;
+}
