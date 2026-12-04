@@ -1,0 +1,168 @@
+# Doxyfile for Spectrum++ (version 1.0.0).
+#
+# Run from the repository root:
+#     doxygen docs/doxygen/Doxyfile
+# Relative paths are resolved against the current working directory, which is
+# why every path below is relative to the repository root.
+# Output: build/docs/html (the GitHub Pages workflow publishes that folder).
+
+#---------------------------------------------------------------------------
+# Project
+#---------------------------------------------------------------------------
+DOXYFILE_ENCODING      = UTF-8
+PROJECT_NAME           = "Spectrum++"
+PROJECT_NUMBER         = 1.0.0
+PROJECT_BRIEF         = "C++20 Fourier transforms and frequency-domain filtering"
+PROJECT_LOGO           = docs/assets/spectrum-logo.png
+OUTPUT_DIRECTORY       = build/docs
+CREATE_SUBDIRS         = NO
+OUTPUT_LANGUAGE        = English
+BRIEF_MEMBER_DESC      = YES
+REPEAT_BRIEF           = YES
+ALWAYS_DETAILED_SEC    = NO
+FULL_PATH_NAMES        = YES
+STRIP_FROM_PATH        = .
+TAB_SIZE               = 4
+MARKDOWN_SUPPORT       = YES
+AUTOLINK_SUPPORT       = YES
+BUILTIN_STL_SUPPORT    = YES
+EXTRACT_ALL            = NO
+EXTRACT_PRIVATE        = NO
+EXTRACT_PACKAGE        = NO
+EXTRACT_STATIC         = YES
+EXTRACT_LOCAL_CLASSES  = YES
+HIDE_UNDOC_MEMBERS     = NO
+HIDE_UNDOC_CLASSES     = NO
+SHOW_NAMESPACES        = YES
+SHOW_FILES             = YES
+SORT_MEMBER_DOCS       = NO
+SORT_BRIEF_DOCS        = NO
+ALPHABETICAL_INDEX     = YES
+INLINE_INHERITED_MEMB  = NO
+SHOW_INCLUDE_FILES     = YES
+
+#---------------------------------------------------------------------------
+# Input
+#---------------------------------------------------------------------------
+# Main page is docs/doxygen/mainpage.md. README.md, todo.md and the docs/*.md
+# files are added as pages, with their own file name as the page title.
+USE_MDFILE_AS_MAINPAGE = docs/doxygen/mainpage.md
+INPUT                  = docs/doxygen/mainpage.md \
+                         docs/doxygen/algorithms.md \
+                         README.md \
+                         todo.md \
+                         docs/architecture.md \
+                         docs/roadmap.md \
+                         include \
+                         src \
+                         examples
+INPUT_ENCODING         = UTF-8
+FILE_PATTERNS          = *.hpp *.h *.cpp *.md *.dox
+RECURSIVE              = YES
+EXCLUDE                =
+EXCLUDE_PATTERNS       = */3dParty/* */build/*
+EXCLUDE_SYMBOLS        =
+EXAMPLE_PATH           = examples
+EXAMPLE_RECURSIVE      = NO
+IMAGE_PATH             = docs/assets
+
+#---------------------------------------------------------------------------
+# Source browser (listings linked from the documented entities)
+#---------------------------------------------------------------------------
+SOURCE_BROWSER         = YES
+INLINE_SOURCES         = NO
+STRIP_CODE_COMMENTS    = NO
+REFERENCED_BY_RELATION = YES
+REFERENCES_RELATION    = YES
+REFERENCES_LINK_SOURCE = YES
+VERBATIM_HEADERS       = NO
+
+#---------------------------------------------------------------------------
+# Preprocessing
+#---------------------------------------------------------------------------
+ENABLE_PREPROCESSING   = YES
+MACRO_EXPANSION        = NO
+SEARCH_INCLUDES        = YES
+INCLUDE_PATH           = include
+PREDEFINED             = FFT_API= \
+                         FFT_STATIC= \
+                         DOXYGEN_RUN=1
+SKIP_FUNCTION_MACROS   = YES
+
+#---------------------------------------------------------------------------
+# Warnings
+#---------------------------------------------------------------------------
+QUIET                  = NO
+WARNINGS               = YES
+WARN_IF_UNDOCUMENTED   = YES
+WARN_IF_DOC_ERROR      = YES
+WARN_NO_PARAMDOC       = YES
+WARN_AS_ERROR          = NO
+WARN_FORMAT            = "$file:$line: $text"
+
+#---------------------------------------------------------------------------
+# HTML output (the only output format published)
+#---------------------------------------------------------------------------
+GENERATE_HTML         = YES
+HTML_OUTPUT           = html
+HTML_FILE_EXTENSION   = .html
+HTML_HEADER           =
+HTML_FOOTER           =
+HTML_COLORSTYLE       = LIGHT
+HTML_DYNAMIC_MENUS    = YES
+HTML_DYNAMIC_SECTIONS = YES
+HTML_CODE_FOLDING     = YES
+GENERATE_TREEVIEW     = YES
+FULL_SIDEBAR          = NO
+TREEVIEW_WIDTH        = 250
+DISABLE_INDEX         = NO
+SEARCHENGINE          = YES
+GENERATE_HTMLHELP     = NO
+GENERATE_DOCSET       = NO
+GENERATE_ECLIPSEHELP  = NO
+GENERATE_QHP          = NO
+GENERATE_LATEX        = NO
+GENERATE_RTF          = NO
+GENERATE_MAN          = NO
+GENERATE_XML          = NO
+GENERATE_DOCBOOK      = NO
+GENERATE_AUTOGEN_DEF  = NO
+GENERATE_PERLMOD      = NO
+
+#---------------------------------------------------------------------------
+# Math: formulas are typeset by MathJax in the browser (\f$ ... \f$, \f[ ... \f])
+#---------------------------------------------------------------------------
+USE_MATHJAX           = YES
+MATHJAX_VERSION       = MathJax_2
+MATHJAX_FORMAT        = HTML-CSS
+MATHJAX_RELPATH       = https://cdn.jsdelivr.net/npm/mathjax@2
+MATHJAX_EXTENSIONS    =
+MATHJAX_CODEFILE      =
+
+#---------------------------------------------------------------------------
+# Graphs: diagrams are drawn by Graphviz dot (\dot ... \enddot blocks and
+# the automatic class, collaboration, include and call graphs)
+#---------------------------------------------------------------------------
+HIDE_UNDOC_RELATIONS   = NO
+HAVE_DOT               = YES
+DOT_NUM_THREADS        = 0
+DOT_UML_DETAILS        = NO
+DOT_WRAP_THRESHOLD     = 17
+TEMPLATE_RELATIONS     = YES
+CLASS_GRAPH            = YES
+COLLABORATION_GRAPH    = YES
+GROUP_GRAPHS           = YES
+UML_LOOK               = NO
+INCLUDE_GRAPH          = YES
+INCLUDED_BY_GRAPH      = YES
+CALL_GRAPH             = YES
+CALLER_GRAPH           = YES
+GRAPHICAL_HIERARCHY    = YES
+DIRECTORY_GRAPH        = YES
+DOT_IMAGE_FORMAT       = svg
+INTERACTIVE_SVG        = YES
+DOT_MULTI_TARGETS      = YES
+GENERATE_LEGEND        = YES
+DOT_CLEANUP            = YES
+MAX_DOT_GRAPH_DEPTH    = 0
+DOT_GRAPH_MAX_NODES    = 60

@@ -96,11 +96,21 @@ namespace detail {
 /**
  * @brief Tolerance on the comparison of a bin frequency with a cutoff.
  *
- * Bin frequencies are computed as k * step, which carries a rounding error of a few
- * units in the last place of the largest frequency involved. Without a tolerance, a
- * cutoff equal to a bin frequency could fall on either side of it depending on that
- * rounding. The tolerance is 16 units of machine epsilon times @p scale, where
- * @p scale is the largest frequency of the axis (fs/2 in 1D, sqrt(0.5) in 2D).
+ * Bin frequencies are computed as \f$f_k = k\,\Delta f\f$, which carries a rounding error of a
+ * few units in the last place of the largest frequency. Without a tolerance, a cutoff equal to a
+ * bin frequency could fall on either side of it depending on that rounding. The tolerance is
+ *
+ * \f[
+ *   \mathrm{tol} = 16\, \varepsilon_{\mathrm{mach}}\, f_{\max},
+ * \f]
+ *
+ * where \f$f_{\max}\f$ is the largest frequency of the axis: \f$f_s/2\f$ in 1D, \f$\sqrt{1/2}\f$ in 2D.
+ * For double precision \f$\varepsilon_{\mathrm{mach}} \approx 2.2\times 10^{-16}\f$.
+ *
+ * @tparam T  Floating-point precision.
+ * @param scale Largest frequency of the axis, in the unit of the cutoffs.
+ * @return The tolerance, in the same unit as @p scale.
+ * @see keep_frequency
  */
 template<std::floating_point T>
 [[nodiscard]] constexpr T cutoff_tolerance(T scale) noexcept {
@@ -108,11 +118,20 @@ template<std::floating_point T>
 }
 
 /**
- * @brief Whether a frequency @p f survives the mask of the given type.
+ * @brief Whether a frequency survives the brick-wall mask of the given type.
  *
- * The four masks are exact complements for every @p tol: LowPass keeps f <= lo + tol and
- * HighPass keeps f > lo + tol; BandPass keeps [lo - tol, hi + tol] and BandStop keeps the
- * rest.
+ * Used when the transition width is zero. The four types are exact complements of each other for
+ * every tolerance: LowPass keeps \f$f \le f_c + \mathrm{tol}\f$ and HighPass keeps
+ * \f$f > f_c + \mathrm{tol}\f$; BandPass keeps \f$[f_l - \mathrm{tol},\, f_h + \mathrm{tol}]\f$
+ * and BandStop keeps the rest.
+ *
+ * @tparam T   Floating-point precision.
+ * @param type Shape of the mask.
+ * @param f    Frequency of the bin.
+ * @param lo   Lower cutoff (the only cutoff for LowPass and HighPass).
+ * @param hi   Upper cutoff, used by BandPass and BandStop only.
+ * @param tol  Tolerance from cutoff_tolerance().
+ * @return true if the bin is kept, false if it is removed.
  */
 template<std::floating_point T>
 [[nodiscard]] constexpr bool keep_frequency(FilterType type, T f, T lo, T hi, T tol) noexcept {
@@ -130,12 +149,17 @@ template<std::floating_point T>
 }
 
 /**
- * @brief Validates cutoffs against the admissible range [0, max_cutoff].
+ * @brief Validates the cutoffs against the admissible range \f$[0, f_{\max}]\f$.
  *
- * Written as negated comparisons so that NaN is rejected too.
- * @param who        Name of the public function, used in the error message.
- * @param max_cutoff Largest admissible cutoff, in the same unit as the cutoffs.
+ * The checks are written as negated comparisons, so that NaN is rejected as well.
+ *
+ * @tparam T        Floating-point precision.
+ * @param who       Name of the public function, used in the error message.
+ * @param type      Shape of the mask; decides whether @p cutoff_high is checked.
+ * @param max_cutoff Largest admissible cutoff, in the unit of the cutoffs.
  * @param limit_text Description of @p max_cutoff for the error message, for example "fs/2".
+ * @param cutoff_low  Lower cutoff; must lie in [0, max_cutoff].
+ * @param cutoff_high Upper cutoff; for BandPass and BandStop it must lie in [cutoff_low, max_cutoff].
  * @throws InvalidSizeException if a cutoff is out of range or the band is inverted.
  */
 template<std::floating_point T>
@@ -152,8 +176,22 @@ void validate_mask(const char* who, FilterType type, T max_cutoff,
 }
 
 /**
- * @brief Rising raised-cosine edge: 0 at or below edge - half_width, 1 at or above
- *        edge + half_width, and 0.5 at the edge. Requires half_width > 0.
+ * @brief Rising raised-cosine edge, the building block of every transition band.
+ *
+ * With \f$h\f$ the half width, \f$e\f$ the edge and \f$x = \mathrm{clamp}\!\left(\frac{f - (e - h)}{2h}, 0, 1\right)\f$:
+ *
+ * \f[
+ *   S(f) = \tfrac{1}{2}\left[1 - \cos(\pi x)\right].
+ * \f]
+ *
+ * \f$S\f$ is 0 at or below \f$e - h\f$, 1 at or above \f$e + h\f$, and exactly 0.5 at \f$e\f$.
+ * Its derivative is continuous at both ends, so the transition has no kink.
+ *
+ * @tparam T          Floating-point precision.
+ * @param f           Frequency at which the edge is evaluated.
+ * @param edge        Centre of the edge (the cutoff).
+ * @param half_width  Half of the transition width; must be positive.
+ * @return The step value, in [0, 1].
  */
 template<std::floating_point T>
 [[nodiscard]] T raised_cosine_step(T f, T edge, T half_width) noexcept {
@@ -162,11 +200,33 @@ template<std::floating_point T>
 }
 
 /**
- * @brief Gain of the mask at frequency @p f, in [0, 1].
+ * @brief Gain of the spectral mask at frequency @p f, in [0, 1].
  *
- * With transition == 0 this is exactly 1 for kept frequencies and 0 otherwise,
- * through keep_frequency(). With transition > 0 each cutoff becomes a
- * raised-cosine edge of total width @p transition centred on the cutoff.
+ * With transition width zero the gain is the indicator of keep_frequency(). Otherwise each cutoff
+ * becomes a raised-cosine edge \f$S(f)\f$ of width \f$\Delta f\f$ (see raised_cosine_step()) and the
+ * gain of each type is built from the edges:
+ *
+ * \f[
+ * \begin{aligned}
+ *   G_{\mathrm{LowPass}}(f)  &= 1 - S(f; f_l), \\
+ *   G_{\mathrm{HighPass}}(f) &= S(f; f_l), \\
+ *   G_{\mathrm{BandPass}}(f) &= S(f; f_l)\,\bigl(1 - S(f; f_h)\bigr), \\
+ *   G_{\mathrm{BandStop}}(f) &= 1 - S(f; f_l)\,\bigl(1 - S(f; f_h)\bigr).
+ * \end{aligned}
+ * \f]
+ *
+ * Each gain equals 0.5 at its cutoff. The product of two edges is what makes a band-pass narrower
+ * than the distance between the cutoffs when the transition is wide.
+ *
+ * @tparam T         Floating-point precision.
+ * @param type       Shape of the mask.
+ * @param f          Frequency of the bin.
+ * @param lo         Lower cutoff.
+ * @param hi         Upper cutoff (BandPass and BandStop).
+ * @param transition Width of the transition band; zero selects the brick-wall mask.
+ * @param tol        Tolerance from cutoff_tolerance(), used only when @p transition is zero.
+ * @return The gain, in [0, 1].
+ * @see FilterPlan
  */
 template<std::floating_point T>
 [[nodiscard]] T mask_gain(FilterType type, T f, T lo, T hi, T transition, T tol) noexcept {
@@ -190,6 +250,10 @@ template<std::floating_point T>
 
 /**
  * @brief Validates a transition width: finite and not negative.
+ *
+ * @tparam T         Floating-point precision.
+ * @param who        Name of the public function, used in the error message.
+ * @param transition Transition width, in the unit of the cutoffs.
  * @throws InvalidSizeException otherwise.
  */
 template<std::floating_point T>
@@ -198,12 +262,29 @@ void validate_transition(const char* who, T transition) {
         throw InvalidSizeException(std::string(who) + ": transition width must be finite and >= 0");
 }
 
-/// Samples added on each side of an axis of length @p n.
+/**
+ * @brief Number of samples added on each side of an axis of length @p n.
+ *
+ * \f[
+ *   p(n) = \begin{cases} 0 & \text{Periodic}, \\ \lfloor n/2 \rfloor & \text{Zero, Reflect}. \end{cases}
+ * \f]
+ *
+ * @param edge Edge mode.
+ * @param n    Axis length.
+ * @return The padding per side.
+ */
 [[nodiscard]] constexpr std::size_t edge_pad(EdgeMode edge, std::size_t n) noexcept {
     return edge == EdgeMode::Periodic ? std::size_t{0} : n / 2;
 }
 
-/// Length of an axis of length @p n after padding; throws if n is zero.
+/**
+ * @brief Length of an axis after padding: \f$n + 2\,p(n)\f$.
+ *
+ * @param n    Axis length; must be greater than zero.
+ * @param edge Edge mode.
+ * @return The length of the transformed axis.
+ * @throws InvalidSizeException if @p n is zero.
+ */
 [[nodiscard]] inline std::size_t padded_length(std::size_t n, EdgeMode edge) {
     if (n == 0)
         throw InvalidSizeException("filter: axis length must be greater than zero");
@@ -211,9 +292,18 @@ void validate_transition(const char* who, T transition) {
 }
 
 /**
- * @brief Source sample for position @p j of an axis of length @p n, where @p j may lie
- *        outside [0, n) because of padding.
- * @return Index in [0, n), or -1 if the sample is zero (EdgeMode::Zero).
+ * @brief Source sample for position @p j of an axis of length @p n, where @p j may lie outside
+ *        \f$[0, n)\f$ because of padding.
+ *
+ * Periodic wraps: \f$m = j \bmod n\f$. Reflect uses whole-sample symmetric reflection with period
+ * \f$2(n-1)\f$: with \f$m = j \bmod 2(n-1)\f$, the source is \f$m\f$ if \f$m < n\f$ and
+ * \f$2(n-1) - m\f$ otherwise. For \f$n = 1\f$ the only sample is returned. Zero returns -1, which the
+ * caller turns into a zero sample.
+ *
+ * @param edge Edge mode.
+ * @param j    Position, relative to the start of the axis (negative before it).
+ * @param n    Axis length.
+ * @return Index in \f$[0, n)\f$, or -1 for a zero sample.
  */
 [[nodiscard]] constexpr std::ptrdiff_t source_index(EdgeMode edge, std::ptrdiff_t j,
                                                     std::ptrdiff_t n) noexcept {
@@ -242,12 +332,48 @@ void validate_transition(const char* who, T transition) {
 } // namespace detail
 
 /**
- * @brief Reusable 1D filter: the length-dependent work (transform plan and mask) is
- *        done once, so repeated filtering of records of the same length is cheaper.
+ * @brief Reusable 1D filter: the length-dependent work (transform plan and mask) is done once,
+ *        so repeated filtering of records of the same length is cheaper.
  *
- * The plan is immutable after construction and may be shared between threads. Each
- * thread must use its own input and output buffers and its own Workspace.
+ * @details
+ * For a record \f$x_0 \dots x_{N-1}\f$ sampled at \f$f_s\f$, the steps of execute() are:
  *
+ * \f[
+ *   X_k = \sum_{n} \tilde{x}_n\, e^{-2\pi i kn/M}, \qquad
+ *   Y_k = G_k X_k, \qquad
+ *   y_n = \frac{1}{M} \sum_{k} Y_k\, e^{+2\pi i kn/M},
+ * \f]
+ *
+ * where \f$\tilde{x}\f$ is the record after edge padding (\f$M = N\f$ for EdgeMode::Periodic,
+ * \f$M = N + 2\lfloor N/2 \rfloor\f$ otherwise), and \f$G_k\f$ is the gain of bin \f$k\f$ at
+ * \f$f_k = k f_s / M\f$ (see detail::mask_gain). The gains are computed once, in the constructor,
+ * and stored in gain_.
+ *
+ * The transform is a RealFFTPlan, so only the \f$M/2 + 1\f$ non-redundant bins are stored and
+ * multiplied. The output is the last \f$N\f$ samples of the inverse, after cropping the padding.
+ *
+ * \dot
+ * digraph filter_execute {
+ *     rankdir=LR;
+ *     node [shape=box, style="rounded,filled", fontname="Helvetica", fontsize=10,
+ *           fillcolor="#eef4fb", color="#4a6fa5"];
+ *     edge [fontname="Helvetica", fontsize=9, color="#555555"];
+ *
+ *     in    [label="in: N samples", fillcolor="#ffffff"];
+ *     pad   [label="pad into ws.real_data()\n(source_index per sample)"];
+ *     fwd   [label="plan_.execute_forward\n-> ws.spectrum_data()"];
+ *     gain  [label="bin k: spectrum[k] *= gain_[k]\n(zero bins are cleared)"];
+ *     inv   [label="plan_.execute_inverse\n-> ws.real_data()"];
+ *     out   [label="out: copy N samples\nfrom offset pad", fillcolor="#ffffff"];
+ *     in -> pad -> fwd -> gain -> inv -> out;
+ * }
+ * \enddot
+ *
+ * Costs: one forward and one inverse real transform of length M per record, plus M multiplications
+ * for the mask. The plan is immutable after construction, so it can be shared between threads; each
+ * thread must use its own input, output and Workspace.
+ *
+ * @see FilterPlan2D, filter_real, StreamFilter, Workspace, EdgeMode, FilterType
  * @tparam T Precision, @c float or @c double.
  */
 template<std::floating_point T>
@@ -291,16 +417,28 @@ public:
         }
     }
 
-    /** @brief Number of samples per record. */
+    /**
+     * @brief Number of samples per record.
+     * @return size(), the record length N.
+     */
     [[nodiscard]] std::size_t size() const noexcept { return size_; }
 
-    /** @brief Length of the padded record actually transformed (size() for Periodic). */
+    /**
+     * @brief Length of the padded record actually transformed.
+     * @return size() for EdgeMode::Periodic, otherwise size() + 2*floor(size()/2).
+     */
     [[nodiscard]] std::size_t padded_size() const noexcept { return plan_.size(); }
 
-    /** @brief Edge mode of the plan. */
+    /**
+     * @brief Edge mode of the plan.
+     * @return The EdgeMode given at construction.
+     */
     [[nodiscard]] EdgeMode edge() const noexcept { return edge_; }
 
-    /** @brief Complex scratch elements needed by the transform inside execute(). */
+    /**
+     * @brief Complex scratch elements needed by the transform inside execute().
+     * @return The workspace capacity of the underlying real transform.
+     */
     [[nodiscard]] std::size_t workspace_size() const noexcept { return plan_.workspace_size(); }
 
     /**
@@ -540,16 +678,28 @@ public:
         }
     }
 
-    /** @brief Number of rows of the input plane. */
+    /**
+     * @brief Number of rows of the input plane.
+     * @return The row count.
+     */
     [[nodiscard]] std::size_t rows() const noexcept { return rows_; }
 
-    /** @brief Number of columns of the input plane. */
+    /**
+     * @brief Number of columns of the input plane.
+     * @return The column count.
+     */
     [[nodiscard]] std::size_t cols() const noexcept { return cols_; }
 
-    /** @brief Edge mode of the plan. */
+    /**
+     * @brief Edge mode of the plan.
+     * @return The EdgeMode given at construction.
+     */
     [[nodiscard]] EdgeMode edge() const noexcept { return edge_; }
 
-    /** @brief Scratch elements needed by the workspace overload of execute(). */
+    /**
+     * @brief Scratch elements needed by the workspace overload of execute().
+     * @return The workspace capacity of the underlying 2D transform.
+     */
     [[nodiscard]] std::size_t workspace_size() const noexcept { return plan_.workspace_size(); }
 
     /**
@@ -792,7 +942,21 @@ template<std::floating_point T>
     return plan.execute(input);
 }
 
-/** @brief Overload for std::vector; see filter_real(std::span). */
+/**
+ * @brief Overload for std::vector; same behaviour as the span overload.
+ *
+ * @tparam T          Floating-point precision.
+ * @param input       Samples of the signal.
+ * @param sample_rate Sampling frequency \f$f_s\f$, positive.
+ * @param type        Shape of the mask.
+ * @param cutoff_low  Lower cutoff, in \f$[0, f_s/2]\f$.
+ * @param cutoff_high Upper cutoff for BandPass and BandStop, in \f$[\mathrm{cutoff\_low}, f_s/2]\f$.
+ * @param transition  Width of the transition band, finite and \f$\ge 0\f$.
+ * @param edge        Edge mode.
+ * @return The filtered signal, of the same length as @p input.
+ * @throws InvalidSizeException as the span overload.
+ * @see filter_real(std::span<const T>, T, FilterType, T, T, T, EdgeMode)
+ */
 template<std::floating_point T>
 [[nodiscard]] std::vector<T> filter_real(const std::vector<T>& input,
                                          T sample_rate,
@@ -849,7 +1013,22 @@ template<std::floating_point T>
     return plan.execute(input);
 }
 
-/** @brief Overload for std::vector; see filter_real_2d(std::span). */
+/**
+ * @brief Overload for std::vector; same behaviour as the span overload.
+ *
+ * @tparam T          Floating-point precision.
+ * @param input       Samples, row-major, of length rows*cols.
+ * @param rows        Number of rows; must be greater than zero.
+ * @param cols        Number of columns; must be greater than zero.
+ * @param type        Shape of the mask.
+ * @param cutoff_low  Lower cutoff in cycles per pixel, in \f$[0, \sqrt{1/2}]\f$.
+ * @param cutoff_high Upper cutoff for BandPass and BandStop, in \f$[\mathrm{cutoff\_low}, \sqrt{1/2}]\f$.
+ * @param transition  Width of the transition band in cycles per pixel, finite and \f$\ge 0\f$.
+ * @param edge        How each axis is extended before filtering.
+ * @return The filtered plane, row-major, of the same size as @p input.
+ * @throws InvalidSizeException as the span overload.
+ * @see filter_real_2d(std::span<const T>, std::size_t, std::size_t, FilterType, T, T, T, EdgeMode)
+ */
 template<std::floating_point T>
 [[nodiscard]] std::vector<T> filter_real_2d(const std::vector<T>& input,
                                             std::size_t rows,

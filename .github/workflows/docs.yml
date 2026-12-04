@@ -1,0 +1,58 @@
+name: Documentation
+
+# Builds the Doxygen manual on every push and pull request. On a push to main the
+# generated HTML is published to the gh-pages branch, which GitHub Pages serves.
+#
+# One-time repository setup (Settings > Pages): Source = "Deploy from a branch",
+# Branch = gh-pages, folder = / (root).
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: write  # needed by the publish step on main; read-only elsewhere in practice
+
+concurrency:
+  group: docs-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  doxygen:
+    runs-on: ubuntu-latest
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Install Doxygen and Graphviz
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y doxygen graphviz
+
+      - name: Generate documentation
+        run: |
+          mkdir -p build/docs
+          doxygen docs/doxygen/Doxyfile > build/docs/doxygen.log 2>&1
+          cat build/docs/doxygen.log
+          test -f build/docs/html/index.html
+
+      - name: Upload HTML artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: docs-html
+          path: build/docs/html
+          if-no-files-found: error
+
+      - name: Publish to gh-pages
+        if: github.event_name == 'push' && github.ref == 'refs/heads/main'
+        uses: peaceiris/actions-gh-pages@v4
+        with:
+          github_token: ${{ secrets.GITHUB_TOKEN }}
+          publish_branch: gh-pages
+          publish_dir: build/docs/html
+          # Replace the branch history on each publish: the gh-pages branch holds
+          # generated output only, so its history is not useful.
+          force_orphan: true
+          commit_message: "docs: publish Doxygen manual from ${{ github.sha }}"
