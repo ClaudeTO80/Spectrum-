@@ -261,3 +261,23 @@ img[src$="spectrum-logo.png"] {
 div.image > .caption {
   display: none;
 }
+
+.spectrum-footer-license {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4em;
+}
+
+.spectrum-license-logo {
+  width: 81px;
+  height: 16px;
+  flex: none;
+}
+
+img[src$="spectrum-icon.png"] {
+  display: block;
+  max-width: 96px;
+  width: 100%;
+  height: auto;
+  margin: 0 auto;
+}

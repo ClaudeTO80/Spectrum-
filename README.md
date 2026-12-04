@@ -633,14 +633,17 @@ The exported target names are `FFT::FFTStatic` and `FFT::FFTShared`.
 
 ## Documentation
 
+- [Developer manual (Doxygen, published on GitHub Pages)](https://claudeto80.github.io/Spectrum-/)
 - [Architecture](docs/architecture.md)
 - [Roadmap](docs/roadmap.md)
 - [Open tasks](todo.md)
 
 ## License
 
-MIT. See [LICENSE](LICENSE).
+MIT. See [LICENSE](https://github.com/ClaudeTO80/Spectrum-/blob/main/LICENSE).
 
 <p align="center">
-  <img src="docs/assets/spectrum-icon.png" alt="Spectrum++ icon" width="96">
+
+  ![Spectrum++ icon](docs/assets/spectrum-icon.png)
+
 </p>
