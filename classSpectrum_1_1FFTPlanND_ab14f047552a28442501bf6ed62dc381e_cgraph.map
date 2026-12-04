@@ -1,0 +1,6 @@
+<map id="Spectrum::FFTPlanND::execute" name="Spectrum::FFTPlanND::execute">
+<area shape="rect" id="Node000001" title="Out&#45;of&#45;place transform with a reusable workspace (grown if too small)." alt="" coords="5,29,168,74"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1FFTPlanND.html#a6d74c775823a5619cd478b0c7d1fe4de" title="In&#45;place transform of size() elements." alt="" coords="216,29,378,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="168,49,203,51,197,52,168,54"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="257,27,255,19,262,10,276,5,297,3,320,5,335,14,329,14,318,10,297,8,277,10,265,15,260,21,261,30"/>
+</map>

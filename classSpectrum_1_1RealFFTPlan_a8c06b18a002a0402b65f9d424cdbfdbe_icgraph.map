@@ -1,0 +1,23 @@
+<map id="Spectrum::RealFFTPlan::workspace_size" name="Spectrum::RealFFTPlan::workspace_size">
+<area shape="rect" id="Node000001" title="Scratch elements needed by the workspace overloads." alt="" coords="446,177,617,222"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1RealFFTPlan.html#a002c23f294b43df7afebc87ffc809bc8" title="Forward real&#45;to&#45;complex transform." alt="" coords="227,77,398,122"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="470,171,397,137,371,125,371,120,399,132,476,170"/>
+<area shape="rect" id="Node000003" href="$classSpectrum_1_1RealFFTPlan.html#a00c55e69577e7017dcc7e263f884c118" title="Forward transform with a reusable workspace (grown if too small)." alt="" coords="6,5,178,50"/>
+<area shape="poly" id="edge6_Node000001_Node000003" title=" " alt="" coords="510,164,491,134,465,100,434,68,397,43,343,24,286,15,230,13,179,16,177,11,230,8,287,10,344,19,399,39,437,64,469,96,495,131,515,165"/>
+<area shape="rect" id="Node000005" href="$classSpectrum_1_1RealFFTPlan.html#af9bd794349087f24b0acc454026026b2" title="Forward transform with scratch memory given as a raw buffer." alt="" coords="227,147,398,191"/>
+<area shape="poly" id="edge5_Node000001_Node000005" title=" " alt="" coords="428,186,399,184,398,178,433,185"/>
+<area shape="rect" id="Node000006" href="$classSpectrum_1_1RealFFTPlan.html#a7a47b79cdab181f54c1e3ef10cfdf42c" title="Inverse complex&#45;to&#45;real transform." alt="" coords="227,291,398,335"/>
+<area shape="poly" id="edge7_Node000001_Node000006" title=" " alt="" coords="476,229,359,293,356,288,471,231"/>
+<area shape="rect" id="Node000007" href="$classSpectrum_1_1RealFFTPlan.html#a10f89185405c90a5ba35b23a72fa81dd" title="Inverse transform with a reusable workspace (grown if too small)." alt="" coords="6,219,178,263"/>
+<area shape="poly" id="edge12_Node000001_Node000007" title=" " alt="" coords="429,211,179,236,178,230,432,207"/>
+<area shape="rect" id="Node000009" href="$classSpectrum_1_1RealFFTPlan.html#a87c1cdebdb99f9a17d24920def0de272" title="Inverse transform with scratch memory given as a raw buffer." alt="" coords="227,360,398,405"/>
+<area shape="poly" id="edge11_Node000001_Node000009" title=" " alt="" coords="508,234,462,294,432,323,400,350,379,362,377,357,396,345,428,319,458,290,504,236"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="347,63,335,58,312,56,292,58,279,63,274,69,275,77,270,76,269,67,276,58,291,53,312,51,336,53,352,62"/>
+<area shape="poly" id="edge3_Node000002_Node000003" title=" " alt="" coords="225,73,163,53,162,48,229,71"/>
+<area shape="rect" id="Node000004" href="$simple_8hpp.html#abb3d7ed533ad56f74e80d11bcc0e37ea" title="Forward transform of a real sequence, returning its N/2+1 spectrum bins." alt="" coords="5,86,179,114"/>
+<area shape="poly" id="edge4_Node000002_Node000004" title=" " alt="" coords="209,101,180,102,178,97,213,98"/>
+<area shape="poly" id="edge8_Node000006_Node000006" title=" " alt="" coords="346,275,335,272,312,269,292,271,279,276,274,282,275,291,271,289,269,281,276,272,291,266,312,264,336,267,352,276"/>
+<area shape="poly" id="edge9_Node000006_Node000007" title=" " alt="" coords="225,286,163,267,163,261,230,284"/>
+<area shape="rect" id="Node000008" href="$simple_8hpp.html#a1f05d2cb29314e859120a02132a1af67" title="Inverse transform back to a real sequence of length n, scaled by 1/n." alt="" coords="6,299,178,327"/>
+<area shape="poly" id="edge10_Node000006_Node000008" title=" " alt="" coords="208,314,179,316,178,310,213,312"/>
+</map>

@@ -1,0 +1,9 @@
+<map id="Spectrum::RealFFTPlan::RealFFTPlan" name="Spectrum::RealFFTPlan::RealFFTPlan">
+<area shape="rect" id="Node000001" title="Constructs a plan for a real transform of length size." alt="" coords="5,99,177,143"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1RealFFTPlan.html#acb39172c1d5bbfd59d13429309395315" title="Scaling convention, or Normalization::None if moved from." alt="" coords="225,5,396,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="142,96,224,60,236,57,241,55,226,65,144,101"/>
+<area shape="rect" id="Node000003" href="$classSpectrum_1_1RealFFTPlan.html#a82abfe0d6f43bc9879fed8cb3214b2e1" title="Length of the real sequence N, or 0 if the plan was moved from." alt="" coords="225,99,396,143"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="177,127,212,130,206,130,177,132"/>
+<area shape="poly" id="edge3_Node000003_Node000001" title=" " alt="" coords="221,112,192,115,192,109,227,112"/>
+<area shape="poly" id="edge4_Node000003_Node000003" title=" " alt="" coords="269,97,267,89,274,80,289,74,310,72,334,75,350,84,345,83,333,80,310,77,290,79,277,84,272,90,273,100"/>
+</map>

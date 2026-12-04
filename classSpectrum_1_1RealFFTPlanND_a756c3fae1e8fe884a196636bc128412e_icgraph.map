@@ -1,0 +1,12 @@
+<map id="Spectrum::RealFFTPlanND::normalization" name="Spectrum::RealFFTPlanND::normalization">
+<area shape="rect" id="Node000001" title="Scaling convention, or Normalization::None if moved from." alt="" coords="728,29,920,74"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1RealFFTPlanND.html#abb5e03c6b84ae5903e5014b2ba64bd07" title="Constructs a plan for a real grid of the given shape." alt="" coords="489,29,680,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="710,52,681,54,681,49,715,52"/>
+<area shape="rect" id="Node000003" href="$classSpectrum_1_1RealFFTPlanND.html#a75fed36f875e42b3d6fdc80d937b2f77" title="Number of real elements, the product of the extents; 0 if moved from." alt="" coords="250,29,441,74"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="470,52,442,54,441,49,476,52"/>
+<area shape="poly" id="edge5_Node000003_Node000003" title=" " alt="" coords="383,14,370,10,345,8,323,10,309,15,303,21,305,30,300,27,298,19,306,10,322,5,345,3,371,5,388,14"/>
+<area shape="rect" id="Node000004" href="$simple_8hpp.html#a1a700d85e8e54fe9deb29e2e72dde258" title="Forward transform of a real rows x cols grid, returning its half spectrum." alt="" coords="5,11,202,39"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="232,40,202,39,202,33,237,39"/>
+<area shape="rect" id="Node000005" href="$simple_8hpp.html#a2ab24fa134970dee87b91c6d10916c0f" title="Inverse of forward_real_2d, scaled by 1/(rows*cols)." alt="" coords="6,63,201,91"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="232,64,201,69,201,64,237,63"/>
+</map>

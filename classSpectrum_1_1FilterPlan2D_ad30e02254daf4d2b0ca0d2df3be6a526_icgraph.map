@@ -1,0 +1,9 @@
+<map id="Spectrum::FilterPlan2D::execute" name="Spectrum::FilterPlan2D::execute">
+<area shape="rect" id="Node000001" title="Filters one plane, reusing the caller&#39;s workspace for the transform." alt="" coords="442,40,612,85"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1FilterPlan2D.html#ade9cf72de097fb713c4f343c48f4d4bb" title="Filters one plane, allocating the workspace internally." alt="" coords="224,5,394,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="424,47,395,44,395,39,429,46"/>
+<area shape="rect" id="Node000003" href="$classSpectrum_1_1FilterPlan2D.html#a1b2406b43bcd99a647d414833751087b" title="Filters count consecutive planes with one workspace." alt="" coords="224,75,394,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="429,78,395,86,394,81,424,79"/>
+<area shape="rect" id="Node000004" href="$classSpectrum_1_1FilterPlan2D.html#a507d083f148736f23d513f71979880c6" title="Filters count consecutive planes on several threads." alt="" coords="5,75,176,119"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="206,97,176,100,176,94,211,97"/>
+</map>

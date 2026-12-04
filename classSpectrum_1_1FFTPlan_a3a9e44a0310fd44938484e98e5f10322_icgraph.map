@@ -1,0 +1,7 @@
+<map id="Spectrum::FFTPlan::execute_batch" name="Spectrum::FFTPlan::execute_batch">
+<area shape="rect" id="Node000001" title="Executes count transforms of this plan&#39;s length, sequentially." alt="" coords="204,40,354,85"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1FFTPlan.html#a2ed3712eb850ba85c17e6273c5bed5c4" title="Executes a batch on several threads, with one workspace per thread." alt="" coords="5,5,156,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="186,47,156,43,156,38,191,46"/>
+<area shape="rect" id="Node000003" href="$classSpectrum_1_1FFTPlan.html#a224fba622da3e6ca357aa436bb5cab4b" title="Move assignment. The source is left in the empty state (see the class note)." alt="" coords="5,75,156,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="186,79,156,86,155,81,191,78"/>
+</map>

@@ -1,0 +1,5 @@
+<map id="Spectrum::RealFFTPlanND::execute_forward" name="Spectrum::RealFFTPlanND::execute_forward">
+<area shape="rect" id="Node000001" title="Forward real&#45;to&#45;complex transform." alt="" coords="250,5,441,50"/>
+<area shape="rect" id="Node000002" href="$simple_8hpp.html#a1a700d85e8e54fe9deb29e2e72dde258" title="Forward transform of a real rows x cols grid, returning its half spectrum." alt="" coords="5,14,202,42"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="231,28,202,30,202,25,236,27"/>
+</map>

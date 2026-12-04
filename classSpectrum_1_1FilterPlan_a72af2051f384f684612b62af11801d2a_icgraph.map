@@ -1,0 +1,15 @@
+<map id="Spectrum::FilterPlan::workspace_size" name="Spectrum::FilterPlan::workspace_size">
+<area shape="rect" id="Node000001" title="Complex scratch elements needed by the transform inside execute()." alt="" coords="606,71,759,115"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1FilterPlan.html#a28a9958b9e309f14f6059d044226e3e6" title="Filters one record, reusing the caller&#39;s workspace for every buffer." alt="" coords="406,36,558,81"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="588,77,558,74,559,69,593,77"/>
+<area shape="rect" id="Node000006" href="$classSpectrum_1_1FilterPlan.html#a41555ebfede6fe04fa4392eb412d052b" title="Creates a workspace with every buffer execute() needs for this plan." alt="" coords="406,105,558,150"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="593,109,559,117,558,112,588,109"/>
+<area shape="rect" id="Node000003" href="$classSpectrum_1_1FilterPlan.html#a555305b70b6cac4373c74af1d0e17f97" title="Filters one record, allocating the workspace internally." alt="" coords="206,75,358,119"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="393,75,359,85,358,80,388,76"/>
+<area shape="rect" id="Node000004" href="$classSpectrum_1_1FilterPlan.html#add35ea863c7fcf35ea077509819277a8" title="Filters count consecutive records with one workspace." alt="" coords="206,5,358,50"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="388,45,358,42,358,37,393,44"/>
+<area shape="rect" id="Node000005" href="$classSpectrum_1_1FilterPlan.html#a9b79a9d44fac8353e9ae799dcbd8261d" title="Filters count consecutive records on several threads." alt="" coords="5,71,158,115"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="195,56,153,73,151,68,200,54"/>
+<area shape="poly" id="edge6_Node000006_Node000003" title=" " alt="" coords="388,114,358,111,358,106,393,114"/>
+<area shape="poly" id="edge7_Node000006_Node000005" title=" " alt="" coords="388,137,301,142,205,134,142,118,143,113,206,129,301,136,393,136"/>
+</map>

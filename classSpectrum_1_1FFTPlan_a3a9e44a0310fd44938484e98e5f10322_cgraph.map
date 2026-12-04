@@ -1,0 +1,6 @@
+<map id="Spectrum::FFTPlan::execute_batch" name="Spectrum::FFTPlan::execute_batch">
+<area shape="rect" id="Node000001" title="Executes count transforms of this plan&#39;s length, sequentially." alt="" coords="5,29,156,74"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1FFTPlan.html#ac71115e726a807e8a9735513caa1962c" title="Executes the transform on size() complex elements." alt="" coords="204,29,354,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="156,49,191,51,186,52,156,54"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="241,27,239,19,246,10,259,5,279,3,300,5,314,14,309,13,299,10,279,8,260,10,249,15,245,21,245,30"/>
+</map>

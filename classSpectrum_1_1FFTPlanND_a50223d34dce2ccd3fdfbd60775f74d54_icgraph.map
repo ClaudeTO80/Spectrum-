@@ -1,0 +1,16 @@
+<map id="Spectrum::FFTPlanND::shape" name="Spectrum::FFTPlanND::shape">
+<area shape="rect" id="Node000001" title="Shape of the transform." alt="" coords="638,76,801,120"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1FFTPlanND.html#a1604324e9e8cf98ec8943027a921e00f" title="Constructs a plan for a grid of the given shape." alt="" coords="428,76,590,120"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="620,98,591,100,591,95,626,98"/>
+<area shape="rect" id="Node000003" href="$classSpectrum_1_1FFTPlanND.html#a5b4a323415ef24c5cae333c4c1dfad64" title="Number of elements, the product of the extents; 0 if moved from." alt="" coords="218,76,380,120"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="410,98,381,100,380,95,415,97"/>
+<area shape="poly" id="edge7_Node000003_Node000003" title=" " alt="" coords="331,60,320,56,299,54,279,56,267,61,262,67,263,76,259,74,257,65,264,56,278,51,299,49,322,51,337,60"/>
+<area shape="rect" id="Node000004" href="$simple_8hpp.html#a08de7eeca179c7fd0df540a96cc799b3" title="Forward 2D transform of a row&#45;major rows x cols grid." alt="" coords="5,5,170,33"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="227,70,169,48,135,36,134,31,171,43,233,69"/>
+<area shape="rect" id="Node000005" href="$simple_8hpp.html#a2fb5bd9a469f2ef9d5c348124af4226a" title="Forward 3D transform of a row&#45;major rows x cols x depth grid." alt="" coords="5,57,170,85"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="200,86,170,84,170,79,205,85"/>
+<area shape="rect" id="Node000006" href="$simple_8hpp.html#ac4294e1b5042d6c4c0c29afc15191791" title="Inverse 2D transform, scaled by 1/(rows*cols)." alt="" coords="6,109,169,137"/>
+<area shape="poly" id="edge5_Node000003_Node000006" title=" " alt="" coords="200,110,170,116,168,111,205,109"/>
+<area shape="rect" id="Node000007" href="$simple_8hpp.html#a4907d77f2907022b61f75bdb89680da5" title="Inverse 3D transform, scaled by 1/(rows*cols*depth)." alt="" coords="6,161,169,189"/>
+<area shape="poly" id="edge6_Node000003_Node000007" title=" " alt="" coords="230,126,171,151,135,163,134,158,169,146,225,127"/>
+</map>

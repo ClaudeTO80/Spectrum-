@@ -1,0 +1,21 @@
+<map id="Spectrum::FFTPlan::execute" name="Spectrum::FFTPlan::execute">
+<area shape="rect" id="Node000001" title="Executes the transform on size() complex elements." alt="" coords="488,204,638,249"/>
+<area shape="poly" id="edge2_Node000001_Node000001" title=" " alt="" coords="601,189,588,185,563,183,541,185,527,189,521,195,522,205,517,202,516,194,524,185,539,179,563,177,589,180,606,189"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1detail_1_1AxisTransforms.html#afa75cbbfef6ef2d0f994958ef6e0878d" title="Transforms the first plans.size() axes of a grid, in place and unnormalized." alt="" coords="204,5,440,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="541,190,500,126,472,93,438,65,419,53,419,48,442,60,475,89,504,123,547,191"/>
+<area shape="rect" id="Node000003" href="$classSpectrum_1_1FFTPlan.html#ae09887d4514eb0852d0813aa22150049" title="Executes the transform using caller&#45;owned scratch memory." alt="" coords="247,75,397,119"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="524,193,485,163,439,134,397,117,397,112,441,129,488,159,529,194"/>
+<area shape="rect" id="Node000004" href="$classSpectrum_1_1FFTPlan.html#a3a9e44a0310fd44938484e98e5f10322" title="Executes count transforms of this plan&#39;s length, sequentially." alt="" coords="247,144,397,189"/>
+<area shape="poly" id="edge4_Node000001_Node000004" title=" " alt="" coords="470,205,397,188,397,182,475,203"/>
+<area shape="rect" id="Node000006" href="$classSpectrum_1_1FFTPlan.html#a224fba622da3e6ca357aa436bb5cab4b" title="Move assignment. The source is left in the empty state (see the class note)." alt="" coords="5,204,156,249"/>
+<area shape="poly" id="edge10_Node000001_Node000006" title=" " alt="" coords="471,229,156,229,156,224,473,224"/>
+<area shape="rect" id="Node000007" href="$classSpectrum_1_1FFTPlan.html#a4d414557a385c08b8d425952777faa51" title="In&#45;place transform using caller&#45;owned scratch memory." alt="" coords="247,264,397,309"/>
+<area shape="poly" id="edge7_Node000001_Node000007" title=" " alt="" coords="470,250,398,270,397,265,475,248"/>
+<area shape="rect" id="Node000008" href="$simple_8hpp.html#a93713d1efecaaab2ce8d84fed03fb847" title="Forward transform of a complex sequence." alt="" coords="251,332,392,360"/>
+<area shape="poly" id="edge8_Node000001_Node000008" title=" " alt="" coords="530,258,489,294,441,323,394,339,392,334,439,319,486,290,526,260"/>
+<area shape="rect" id="Node000009" href="$simple_8hpp.html#a67616fc28cd01c390f3930d8e4f7dfb2" title="Inverse transform of a complex sequence, scaled by 1/N." alt="" coords="252,384,392,412"/>
+<area shape="poly" id="edge9_Node000001_Node000009" title=" " alt="" coords="544,261,502,321,473,350,441,374,418,385,393,393,392,388,416,380,439,369,470,346,498,317,539,263"/>
+<area shape="rect" id="Node000005" href="$classSpectrum_1_1FFTPlan.html#a2ed3712eb850ba85c17e6273c5bed5c4" title="Executes a batch on several threads, with one workspace per thread." alt="" coords="5,135,156,179"/>
+<area shape="poly" id="edge5_Node000004_Node000005" title=" " alt="" coords="229,164,157,162,155,157,233,161"/>
+<area shape="poly" id="edge6_Node000004_Node000006" title=" " alt="" coords="229,190,157,210,155,205,234,187"/>
+</map>

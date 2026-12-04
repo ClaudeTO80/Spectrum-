@@ -1,0 +1,6 @@
+<map id="Spectrum::inverse" name="Spectrum::inverse">
+<area shape="rect" id="Node000001" title="Inverse transform of a complex sequence, scaled by 1/N." alt="" coords="5,38,145,66"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1FFTPlan.html#ac71115e726a807e8a9735513caa1962c" title="Executes the transform on size() complex elements." alt="" coords="193,29,343,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="145,49,180,51,174,52,145,54"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="231,27,229,19,236,10,249,5,268,3,288,5,302,14,297,13,287,10,268,8,250,10,239,15,235,21,235,30"/>
+</map>

@@ -1,0 +1,18 @@
+<map id="include/fft/filter.hpp" name="include/fft/filter.hpp">
+<area shape="rect" id="Node000001" title="Frequency&#45;domain filtering of real signals and real 2D planes (for example grayscale images): forward..." alt="" coords="527,5,674,33"/>
+<area shape="rect" id="Node000002" href="$fft_8hpp_source.html" title=" " alt="" coords="534,174,666,201"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="588,45,576,82,573,103,576,125,585,150,595,174,590,172,580,152,571,126,568,103,571,80,584,49"/>
+<area shape="rect" id="Node000008" href="$stream__filter_8hpp.html" title="Block&#45;wise (streaming) filtering of a real signal with a causal FIR filter applied by overlap&#45;add." alt="" coords="586,81,722,126"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="618,44,642,81,637,80,616,49"/>
+<area shape="rect" id="Node000003" href="$advanced__example_8cpp_source.html" title=" " alt="" coords="5,249,249,277"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="519,204,213,251,212,246,518,199"/>
+<area shape="rect" id="Node000004" href="$core__example_8cpp_source.html" title=" " alt="" coords="272,249,480,277"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="548,206,417,251,416,246,543,207"/>
+<area shape="rect" id="Node000005" href="$filter__edges_8cpp_source.html" title=" " alt="" coords="504,249,696,277"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="602,215,602,251,598,247,598,219"/>
+<area shape="rect" id="Node000006" href="$image__clean_8cpp_source.html" title=" " alt="" coords="721,249,920,277"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="654,204,784,249,778,249,654,209"/>
+<area shape="rect" id="Node000007" href="$stream__filter_8cpp_source.html" title=" " alt="" coords="944,249,1142,277"/>
+<area shape="poly" id="edge6_Node000002_Node000007" title=" " alt="" coords="682,200,966,249,961,249,682,205"/>
+<area shape="poly" id="edge8_Node000008_Node000002" title=" " alt="" coords="634,137,610,175,607,171,629,140"/>
+</map>

@@ -1,0 +1,7 @@
+<map id="Spectrum::Shape::extent" name="Spectrum::Shape::extent">
+<area shape="rect" id="Node000001" title="Extent along one axis." alt="" coords="247,44,428,72"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1Shape.html#a18f1380add5701ebebbd1ffdab21a91c" title="Product of the extents: the number of elements of a transform of this shape." alt="" coords="5,5,199,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="228,45,199,43,199,38,234,44"/>
+<area shape="rect" id="Node000003" href="$classSpectrum_1_1Shape.html#a86a877e539f244c115765126af5b0531" title="Constructs a shape from its extents." alt="" coords="12,74,192,102"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="228,72,193,79,192,74,234,71"/>
+</map>

@@ -1,0 +1,8 @@
+<map id="Spectrum::RealFFTPlan::execute_forward" name="Spectrum::RealFFTPlan::execute_forward">
+<area shape="rect" id="Node000001" title="Forward real&#45;to&#45;complex transform." alt="" coords="227,36,398,81"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="347,21,335,17,312,15,292,17,279,21,274,27,275,37,270,34,269,26,276,17,291,11,312,9,336,12,352,21"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1RealFFTPlan.html#a00c55e69577e7017dcc7e263f884c118" title="Forward transform with a reusable workspace (grown if too small)." alt="" coords="6,5,178,50"/>
+<area shape="poly" id="edge2_Node000001_Node000002" title=" " alt="" coords="209,45,178,42,178,37,214,44"/>
+<area shape="rect" id="Node000003" href="$simple_8hpp.html#abb3d7ed533ad56f74e80d11bcc0e37ea" title="Forward transform of a real sequence, returning its N/2+1 spectrum bins." alt="" coords="5,74,179,102"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="209,72,180,79,179,73,214,71"/>
+</map>

@@ -1,0 +1,7 @@
+<map id="Spectrum::RealFFTPlanND::spectrum_size" name="Spectrum::RealFFTPlanND::spectrum_size">
+<area shape="rect" id="Node000001" title="Number of complex spectrum bins, or 0 if moved from." alt="" coords="250,24,441,68"/>
+<area shape="rect" id="Node000002" href="$simple_8hpp.html#a1a700d85e8e54fe9deb29e2e72dde258" title="Forward transform of a real rows x cols grid, returning its half spectrum." alt="" coords="5,5,202,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="232,34,202,33,202,27,237,33"/>
+<area shape="rect" id="Node000003" href="$simple_8hpp.html#a2ab24fa134970dee87b91c6d10916c0f" title="Inverse of forward_real_2d, scaled by 1/(rows*cols)." alt="" coords="6,57,201,85"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="232,58,201,64,201,58,237,57"/>
+</map>

@@ -1,0 +1,16 @@
+<map id="Spectrum::forward_real_2d" name="Spectrum::forward_real_2d">
+<area shape="rect" id="Node000001" title="Forward transform of a real rows x cols grid, returning its half spectrum." alt="" coords="5,107,202,135"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1RealFFTPlanND.html#ada2e78644d77c0222f010edc033276e6" title="Forward real&#45;to&#45;complex transform." alt="" coords="250,5,441,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="138,104,249,60,269,55,264,57,251,65,140,109"/>
+<area shape="rect" id="Node000003" href="$classSpectrum_1_1RealFFTPlanND.html#a75fed36f875e42b3d6fdc80d937b2f77" title="Number of real elements, the product of the extents; 0 if moved from." alt="" coords="250,99,441,143"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="202,118,237,120,232,122,203,124"/>
+<area shape="rect" id="Node000007" href="$classSpectrum_1_1RealFFTPlanND.html#aeaf87c37789586a262dcf2e4e234d3bd" title="Number of complex spectrum bins, or 0 if moved from." alt="" coords="250,168,441,213"/>
+<area shape="poly" id="edge7_Node000001_Node000007" title=" " alt="" coords="155,133,253,162,248,164,154,138"/>
+<area shape="poly" id="edge6_Node000003_Node000003" title=" " alt="" coords="300,97,298,89,306,80,322,74,345,72,371,75,388,84,383,83,370,80,345,77,323,79,309,84,303,90,305,99"/>
+<area shape="rect" id="Node000004" href="$classSpectrum_1_1RealFFTPlanND.html#abb5e03c6b84ae5903e5014b2ba64bd07" title="Constructs a plan for a real grid of the given shape." alt="" coords="489,99,680,143"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="441,118,476,121,470,121,442,124"/>
+<area shape="rect" id="Node000005" href="$classSpectrum_1_1RealFFTPlanND.html#a756c3fae1e8fe884a196636bc128412e" title="Scaling convention, or Normalization::None if moved from." alt="" coords="728,64,920,109"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="680,104,715,102,710,103,681,110"/>
+<area shape="rect" id="Node000006" href="$classSpectrum_1_1RealFFTPlanND.html#a31509423811ea0dfaeed5fea9345a637" title="Shape of the real grid." alt="" coords="728,133,920,178"/>
+<area shape="poly" id="edge5_Node000004_Node000006" title=" " alt="" coords="681,132,715,140,710,140,681,138"/>
+</map>

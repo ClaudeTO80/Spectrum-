@@ -1,0 +1,5 @@
+<map id="Spectrum::FilterPlan::size" name="Spectrum::FilterPlan::size">
+<area shape="rect" id="Node000001" title="Number of samples per record." alt="" coords="206,5,358,50"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1FilterPlan.html#a228cd53ac3bb2d24df7bf81ecc30ee8a" title="Builds the plan for records of size samples." alt="" coords="5,5,158,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="187,28,158,30,158,25,193,27"/>
+</map>

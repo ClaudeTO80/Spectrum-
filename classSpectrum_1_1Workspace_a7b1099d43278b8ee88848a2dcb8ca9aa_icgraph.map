@@ -1,0 +1,19 @@
+<map id="Spectrum::Workspace::resize_spectrum" name="Spectrum::Workspace::resize_spectrum">
+<area shape="rect" id="Node000001" title="Changes the spectrum buffer capacity, preserving no contents." alt="" coords="660,109,823,154"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1FilterPlan2D.html#ad30e02254daf4d2b0ca0d2df3be6a526" title="Filters one plane, reusing the caller&#39;s workspace for the transform." alt="" coords="442,75,612,119"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="642,116,613,113,613,108,648,116"/>
+<area shape="rect" id="Node000006" href="$classSpectrum_1_1FilterPlan.html#a28a9958b9e309f14f6059d044226e3e6" title="Filters one record, reusing the caller&#39;s workspace for every buffer." alt="" coords="451,144,603,189"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="643,148,604,157,603,151,648,147"/>
+<area shape="rect" id="Node000003" href="$classSpectrum_1_1FilterPlan2D.html#ade9cf72de097fb713c4f343c48f4d4bb" title="Filters one plane, allocating the workspace internally." alt="" coords="224,5,394,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="437,70,382,53,382,48,443,69"/>
+<area shape="rect" id="Node000004" href="$classSpectrum_1_1FilterPlan2D.html#a1b2406b43bcd99a647d414833751087b" title="Filters count consecutive planes with one workspace." alt="" coords="224,75,394,119"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="424,98,395,100,394,94,429,96"/>
+<area shape="rect" id="Node000005" href="$classSpectrum_1_1FilterPlan2D.html#a507d083f148736f23d513f71979880c6" title="Filters count consecutive planes on several threads." alt="" coords="5,75,176,119"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="206,98,177,100,176,94,211,96"/>
+<area shape="rect" id="Node000007" href="$classSpectrum_1_1FilterPlan.html#a555305b70b6cac4373c74af1d0e17f97" title="Filters one record, allocating the workspace internally." alt="" coords="233,144,385,189"/>
+<area shape="poly" id="edge6_Node000006_Node000007" title=" " alt="" coords="433,167,386,169,385,164,438,166"/>
+<area shape="rect" id="Node000008" href="$classSpectrum_1_1FilterPlan.html#add35ea863c7fcf35ea077509819277a8" title="Filters count consecutive records with one workspace." alt="" coords="233,213,385,258"/>
+<area shape="poly" id="edge7_Node000006_Node000008" title=" " alt="" coords="443,193,382,215,381,210,437,194"/>
+<area shape="rect" id="Node000009" href="$classSpectrum_1_1FilterPlan.html#a9b79a9d44fac8353e9ae799dcbd8261d" title="Filters count consecutive records on several threads." alt="" coords="14,213,167,258"/>
+<area shape="poly" id="edge8_Node000008_Node000009" title=" " alt="" coords="214,236,167,238,167,233,220,235"/>
+</map>

@@ -1,0 +1,8 @@
+<map id="Spectrum::inverse_real" name="Spectrum::inverse_real">
+<area shape="rect" id="Node000001" title="Inverse transform back to a real sequence of length n, scaled by 1/n." alt="" coords="5,38,177,66"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1RealFFTPlan.html#a7a47b79cdab181f54c1e3ef10cfdf42c" title="Inverse complex&#45;to&#45;real transform." alt="" coords="225,29,396,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="177,49,212,51,206,52,177,54"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="269,27,267,19,274,10,289,5,310,3,334,5,350,14,345,14,333,10,310,8,290,10,277,15,272,21,273,30"/>
+<area shape="rect" id="Node000003" href="$classSpectrum_1_1RealFFTPlan.html#a8c06b18a002a0402b65f9d424cdbfdbe" title="Scratch elements needed by the workspace overloads." alt="" coords="444,29,615,74"/>
+<area shape="poly" id="edge3_Node000002_Node000003" title=" " alt="" coords="396,49,431,52,426,52,396,54"/>
+</map>

@@ -1,0 +1,15 @@
+<map id="Spectrum::inverse_2d" name="Spectrum::inverse_2d">
+<area shape="rect" id="Node000001" title="Inverse 2D transform, scaled by 1/(rows*cols)." alt="" coords="5,84,168,112"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1FFTPlanND.html#a6d74c775823a5619cd478b0c7d1fe4de" title="In&#45;place transform of size() elements." alt="" coords="216,29,378,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="151,81,203,72,198,74,153,86"/>
+<area shape="rect" id="Node000003" href="$classSpectrum_1_1FFTPlanND.html#a5b4a323415ef24c5cae333c4c1dfad64" title="Number of elements, the product of the extents; 0 if moved from." alt="" coords="216,123,378,167"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="152,110,203,123,198,124,152,115"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="257,28,255,19,262,10,276,5,297,3,320,5,335,14,329,14,318,10,297,8,277,10,265,15,260,21,261,30"/>
+<area shape="poly" id="edge7_Node000003_Node000003" title=" " alt="" coords="257,121,255,113,262,104,276,98,297,96,320,99,335,108,329,107,318,104,297,101,277,103,265,108,260,114,261,123"/>
+<area shape="rect" id="Node000004" href="$classSpectrum_1_1FFTPlanND.html#a1604324e9e8cf98ec8943027a921e00f" title="Constructs a plan for a grid of the given shape." alt="" coords="426,123,588,167"/>
+<area shape="poly" id="edge4_Node000003_Node000004" title=" " alt="" coords="378,142,413,145,408,145,379,148"/>
+<area shape="rect" id="Node000005" href="$classSpectrum_1_1FFTPlanND.html#acda6bb00cd9a91578d8db1391204a17a" title="Scaling convention, or Normalization::None if moved from." alt="" coords="636,88,799,133"/>
+<area shape="poly" id="edge5_Node000004_Node000005" title=" " alt="" coords="588,129,618,127,623,126,589,134"/>
+<area shape="rect" id="Node000006" href="$classSpectrum_1_1FFTPlanND.html#a50223d34dce2ccd3fdfbd60775f74d54" title="Shape of the transform." alt="" coords="636,157,799,202"/>
+<area shape="poly" id="edge6_Node000004_Node000006" title=" " alt="" coords="589,156,623,164,618,164,589,161"/>
+</map>

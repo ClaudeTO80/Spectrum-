@@ -1,0 +1,14 @@
+<map id="Spectrum::FFTPlan::execute_inplace" name="Spectrum::FFTPlan::execute_inplace">
+<area shape="rect" id="Node000001" title="In&#45;place transform using caller&#45;owned scratch memory." alt="" coords="5,168,156,213"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1Workspace.html#a7a5d7b9555e414d912d5069f339f7201" title="Number of complex scratch elements." alt="" coords="204,5,366,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="96,166,141,114,170,86,202,60,213,56,209,59,205,64,174,90,145,118,101,169"/>
+<area shape="rect" id="Node000003" href="$classSpectrum_1_1Workspace.html#a626b083115724086df0606c9f7d718b6" title="Pointer to the complex scratch; valid until the next resize()." alt="" coords="204,75,366,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="127,165,203,129,218,124,214,128,205,134,130,170"/>
+<area shape="rect" id="Node000004" href="$classSpectrum_1_1FFTPlan.html#ac71115e726a807e8a9735513caa1962c" title="Executes the transform on size() complex elements." alt="" coords="210,168,360,213"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="155,188,197,189,192,192,157,193"/>
+<area shape="rect" id="Node000005" href="$classSpectrum_1_1Workspace.html#af49ee2531b45724da5cee411c8193ea6" title="Changes the complex scratch capacity, preserving no contents." alt="" coords="204,237,366,282"/>
+<area shape="poly" id="edge5_Node000001_Node000005" title=" " alt="" coords="148,211,205,231,200,233,148,216"/>
+<area shape="rect" id="Node000006" href="$classSpectrum_1_1FFTPlan.html#afff3f8e29f5f6b4878ddae6f8e7d9642" title="Scratch elements that execute(..., Workspace&amp;) needs for this plan." alt="" coords="210,307,360,351"/>
+<area shape="poly" id="edge6_Node000001_Node000006" title=" " alt="" coords="105,211,150,251,205,292,215,299,209,299,202,297,147,256,104,216"/>
+<area shape="poly" id="edge4_Node000004_Node000004" title=" " alt="" coords="246,166,244,158,251,149,265,143,285,141,307,144,321,152,316,153,305,149,285,147,266,149,254,153,249,159,251,168"/>
+</map>

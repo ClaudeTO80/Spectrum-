@@ -1,0 +1,40 @@
+<map id="include/fft/nd_plan.hpp" name="include/fft/nd_plan.hpp">
+<area shape="rect" id="Node000001" title="Plan for multidimensional complex transforms of rank 1, 2 and 3 (and others)." alt="" coords="514,5,684,33"/>
+<area shape="rect" id="Node000002" title=" " alt="" coords="330,157,407,184"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="511,26,481,35,449,46,418,61,391,83,382,96,376,111,370,143,366,140,371,109,378,93,388,79,415,57,447,41,480,30,516,25"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="516,157,586,184"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="597,32,562,143,558,140,593,35"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="757,81,833,109"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="634,31,749,75,743,75,634,36"/>
+<area shape="rect" id="Node000005" title=" " alt="" coords="700,157,791,184"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="627,31,662,51,695,79,719,110,737,144,732,142,715,113,692,83,659,56,626,36"/>
+<area shape="rect" id="Node000006" href="$fft__export_8hpp_source.html" title=" " alt="" coords="857,81,970,109"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="656,31,845,77,840,77,655,36"/>
+<area shape="rect" id="Node000007" href="$shape_8hpp.html" title="Dimension descriptor for transforms of any rank." alt="" coords="145,81,234,109"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="524,36,250,85,248,80,527,31"/>
+<area shape="rect" id="Node000013" href="$types_8hpp.html" title="Enumerations shared by the public API." alt="" coords="596,81,682,109"/>
+<area shape="poly" id="edge14_Node000001_Node000013" title=" " alt="" coords="607,31,627,68,622,66,605,36"/>
+<area shape="rect" id="Node000015" href="$workspace_8hpp.html" title="Caller&#45;owned scratch memory for plan execution." alt="" coords="402,81,521,109"/>
+<area shape="poly" id="edge17_Node000001_Node000015" title=" " alt="" coords="577,32,500,76,498,71,572,35"/>
+<area shape="poly" id="edge8_Node000007_Node000003" title=" " alt="" coords="234,101,351,122,504,156,499,157,350,128,234,106"/>
+<area shape="rect" id="Node000008" title=" " alt="" coords="23,157,79,184"/>
+<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="163,111,90,151,87,147,166,107"/>
+<area shape="rect" id="Node000009" title=" " alt="" coords="103,157,161,184"/>
+<area shape="poly" id="edge9_Node000007_Node000009" title=" " alt="" coords="181,107,154,146,150,143,177,111"/>
+<area shape="rect" id="Node000010" title=" " alt="" coords="26,232,111,260"/>
+<area shape="poly" id="edge10_Node000007_Node000010" title=" " alt="" coords="143,99,111,105,74,115,40,132,13,158,8,174,13,190,24,206,40,222,35,224,20,209,8,192,3,174,9,155,37,128,73,110,110,100,147,96"/>
+<area shape="rect" id="Node000011" href="$exceptions_8hpp.html" title="Exception hierarchy of the library." alt="" coords="185,157,306,184"/>
+<area shape="poly" id="edge11_Node000007_Node000011" title=" " alt="" coords="200,107,229,145,224,144,199,112"/>
+<area shape="poly" id="edge12_Node000011_Node000010" title=" " alt="" coords="216,185,115,229,113,224,211,184"/>
+<area shape="rect" id="Node000012" title=" " alt="" coords="216,232,275,260"/>
+<area shape="poly" id="edge13_Node000011_Node000012" title=" " alt="" coords="247,183,248,218,243,215,244,187"/>
+<area shape="poly" id="edge15_Node000013_Node000003" title=" " alt="" coords="626,108,579,149,577,144,621,110"/>
+<area shape="rect" id="Node000014" title=" " alt="" coords="610,157,676,184"/>
+<area shape="poly" id="edge16_Node000013_Node000014" title=" " alt="" coords="641,107,643,143,639,139,638,111"/>
+<area shape="poly" id="edge18_Node000015_Node000002" title=" " alt="" coords="447,108,398,149,395,145,442,110"/>
+<area shape="poly" id="edge19_Node000015_Node000003" title=" " alt="" coords="478,107,526,147,521,146,477,112"/>
+<area shape="poly" id="edge20_Node000015_Node000005" title=" " alt="" coords="513,107,688,153,682,154,512,112"/>
+<area shape="poly" id="edge22_Node000015_Node000011" title=" " alt="" coords="420,110,299,154,297,149,425,108"/>
+<area shape="rect" id="Node000016" title=" " alt="" coords="430,157,493,184"/>
+<area shape="poly" id="edge21_Node000015_Node000016" title=" " alt="" coords="463,107,464,142,459,139,460,111"/>
+</map>

@@ -1,0 +1,5 @@
+<map id="Spectrum::FilterPlan2D::make_workspace" name="Spectrum::FilterPlan2D::make_workspace">
+<area shape="rect" id="Node000001" title="Creates a workspace with every buffer execute() needs for this plan." alt="" coords="5,5,176,50"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1FilterPlan2D.html#aae5f5075e32acdc37604a7903a9f88ef" title="Scratch elements needed by the workspace overload of execute()." alt="" coords="224,5,394,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="176,25,211,27,205,28,176,30"/>
+</map>

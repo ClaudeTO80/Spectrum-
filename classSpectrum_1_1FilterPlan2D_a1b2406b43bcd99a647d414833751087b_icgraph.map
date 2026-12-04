@@ -1,0 +1,5 @@
+<map id="Spectrum::FilterPlan2D::execute_batch" name="Spectrum::FilterPlan2D::execute_batch">
+<area shape="rect" id="Node000001" title="Filters count consecutive planes with one workspace." alt="" coords="224,5,394,50"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1FilterPlan2D.html#a507d083f148736f23d513f71979880c6" title="Filters count consecutive planes on several threads." alt="" coords="5,5,176,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="206,28,176,30,176,25,211,27"/>
+</map>

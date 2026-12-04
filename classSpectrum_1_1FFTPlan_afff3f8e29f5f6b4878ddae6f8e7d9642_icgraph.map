@@ -1,0 +1,11 @@
+<map id="Spectrum::FFTPlan::workspace_size" name="Spectrum::FFTPlan::workspace_size">
+<area shape="rect" id="Node000001" title="Scratch elements that execute(..., Workspace&amp;) needs for this plan." alt="" coords="204,109,354,154"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1FFTPlan.html#aa33f0d00f16097c849cbb1b78c676c48" title="Executes the transform using scratch memory given as a raw buffer." alt="" coords="5,5,156,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="224,102,154,65,133,53,132,48,157,60,229,100"/>
+<area shape="rect" id="Node000003" href="$classSpectrum_1_1FFTPlan.html#ae09887d4514eb0852d0813aa22150049" title="Executes the transform using caller&#45;owned scratch memory." alt="" coords="5,75,156,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="186,117,156,113,155,108,191,115"/>
+<area shape="rect" id="Node000004" href="$classSpectrum_1_1FFTPlan.html#a4d414557a385c08b8d425952777faa51" title="In&#45;place transform using caller&#45;owned scratch memory." alt="" coords="5,144,156,189"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="186,149,157,156,155,151,191,146"/>
+<area shape="rect" id="Node000005" href="$classSpectrum_1_1FFTPlan.html#a224fba622da3e6ca357aa436bb5cab4b" title="Move assignment. The source is left in the empty state (see the class note)." alt="" coords="5,213,156,258"/>
+<area shape="poly" id="edge4_Node000001_Node000005" title=" " alt="" coords="229,161,157,203,133,215,131,210,154,199,224,163"/>
+</map>

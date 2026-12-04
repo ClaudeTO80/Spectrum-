@@ -1,0 +1,7 @@
+<map id="Spectrum::FilterPlan2D::FilterPlan2D" name="Spectrum::FilterPlan2D::FilterPlan2D">
+<area shape="rect" id="Node000001" title="Builds the plan for planes of rows x cols samples." alt="" coords="5,40,176,85"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1FilterPlan2D.html#afcccc48901e45d38db0b53d1553fd194" title="Number of columns of the input plane." alt="" coords="224,5,394,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="175,46,211,43,205,44,176,51"/>
+<area shape="rect" id="Node000003" href="$classSpectrum_1_1FilterPlan2D.html#a32ab2d8f37683b7c8c087193f32cddf9" title="Number of rows of the input plane." alt="" coords="224,75,394,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="176,73,211,81,205,81,176,79"/>
+</map>

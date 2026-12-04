@@ -1,0 +1,10 @@
+<map id="Spectrum::FFTPlanND::size" name="Spectrum::FFTPlanND::size">
+<area shape="rect" id="Node000001" title="Number of elements, the product of the extents; 0 if moved from." alt="" coords="5,40,168,85"/>
+<area shape="poly" id="edge4_Node000001_Node000001" title=" " alt="" coords="46,39,45,30,52,21,66,15,87,13,109,16,124,24,119,25,108,21,86,19,67,21,55,25,50,31,51,40"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1FFTPlanND.html#a1604324e9e8cf98ec8943027a921e00f" title="Constructs a plan for a grid of the given shape." alt="" coords="216,40,378,85"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="168,60,203,62,197,63,168,65"/>
+<area shape="rect" id="Node000003" href="$classSpectrum_1_1FFTPlanND.html#acda6bb00cd9a91578d8db1391204a17a" title="Scaling convention, or Normalization::None if moved from." alt="" coords="426,5,588,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="378,46,413,43,408,44,379,52"/>
+<area shape="rect" id="Node000004" href="$classSpectrum_1_1FFTPlanND.html#a50223d34dce2ccd3fdfbd60775f74d54" title="Shape of the transform." alt="" coords="426,75,588,119"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="379,73,413,81,408,81,378,78"/>
+</map>

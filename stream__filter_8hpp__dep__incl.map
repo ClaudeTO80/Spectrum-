@@ -1,0 +1,15 @@
+<map id="include/fft/stream_filter.hpp" name="include/fft/stream_filter.hpp">
+<area shape="rect" id="Node000001" title="Block&#45;wise (streaming) filtering of a real signal with a causal FIR filter applied by overlap&#45;add." alt="" coords="532,5,668,50"/>
+<area shape="rect" id="Node000002" href="$fft_8hpp_source.html" title=" " alt="" coords="534,98,666,126"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="602,64,602,99,598,96,599,68"/>
+<area shape="rect" id="Node000003" href="$advanced__example_8cpp_source.html" title=" " alt="" coords="5,174,249,201"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="519,128,213,176,212,170,518,123"/>
+<area shape="rect" id="Node000004" href="$core__example_8cpp_source.html" title=" " alt="" coords="272,174,480,201"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="548,131,417,176,416,171,543,131"/>
+<area shape="rect" id="Node000005" href="$filter__edges_8cpp_source.html" title=" " alt="" coords="504,174,696,201"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="602,140,602,175,598,171,598,143"/>
+<area shape="rect" id="Node000006" href="$image__clean_8cpp_source.html" title=" " alt="" coords="721,174,920,201"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="654,128,784,173,778,173,654,134"/>
+<area shape="rect" id="Node000007" href="$stream__filter_8cpp_source.html" title=" " alt="" coords="944,174,1142,201"/>
+<area shape="poly" id="edge6_Node000002_Node000007" title=" " alt="" coords="682,124,966,173,961,173,682,129"/>
+</map>

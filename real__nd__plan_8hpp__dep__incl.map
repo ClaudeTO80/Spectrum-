@@ -1,0 +1,27 @@
+<map id="include/fft/real_nd_plan.hpp" name="include/fft/real_nd_plan.hpp">
+<area shape="rect" id="Node000001" title="Plan for real&#45;to&#45;complex and complex&#45;to&#45;real transforms of grids of rank Rank." alt="" coords="583,5,722,50"/>
+<area shape="rect" id="Node000002" href="$fft_8hpp_source.html" title=" " alt="" coords="534,342,666,370"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="620,59,578,113,560,143,546,174,541,198,541,222,553,269,574,310,593,343,588,341,569,313,548,271,536,223,535,197,540,173,555,140,574,109,616,63"/>
+<area shape="rect" id="Node000008" href="$filter_8hpp.html" title="Frequency&#45;domain filtering of real signals and real 2D planes (for example grayscale images): forward..." alt="" coords="555,174,702,201"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="633,62,622,99,620,139,627,175,622,172,615,139,616,97,630,66"/>
+<area shape="rect" id="Node000010" href="$simple_8hpp.html" title="Basic API: one&#45;call forward and inverse transforms." alt="" coords="631,98,794,126"/>
+<area shape="poly" id="edge11_Node000001_Node000010" title=" " alt="" coords="678,60,705,98,700,97,676,65"/>
+<area shape="rect" id="Node000011" href="$real__nd__plan_8cpp.html" title="Implementation of RealFFTPlanND." alt="" coords="818,98,972,126"/>
+<area shape="poly" id="edge14_Node000001_Node000011" title=" " alt="" coords="731,53,859,97,853,98,731,58"/>
+<area shape="rect" id="Node000003" href="$advanced__example_8cpp_source.html" title=" " alt="" coords="5,418,249,445"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="519,372,213,420,212,414,518,367"/>
+<area shape="rect" id="Node000004" href="$core__example_8cpp_source.html" title=" " alt="" coords="272,418,480,445"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="548,375,417,420,416,415,543,375"/>
+<area shape="rect" id="Node000005" href="$filter__edges_8cpp_source.html" title=" " alt="" coords="504,418,696,445"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="602,384,602,419,598,415,598,387"/>
+<area shape="rect" id="Node000006" href="$image__clean_8cpp_source.html" title=" " alt="" coords="721,418,920,445"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="654,372,784,417,778,417,654,378"/>
+<area shape="rect" id="Node000007" href="$stream__filter_8cpp_source.html" title=" " alt="" coords="944,418,1142,445"/>
+<area shape="poly" id="edge6_Node000002_Node000007" title=" " alt="" coords="682,368,966,417,961,417,682,373"/>
+<area shape="poly" id="edge8_Node000008_Node000002" title=" " alt="" coords="603,210,587,230,576,250,572,274,576,299,594,343,590,340,571,301,567,274,571,248,583,227,598,213"/>
+<area shape="rect" id="Node000009" href="$stream__filter_8hpp.html" title="Block&#45;wise (streaming) filtering of a real signal with a causal FIR filter applied by overlap&#45;add." alt="" coords="586,249,722,294"/>
+<area shape="poly" id="edge9_Node000008_Node000009" title=" " alt="" coords="638,214,649,250,645,248,636,219"/>
+<area shape="poly" id="edge10_Node000009_Node000002" title=" " alt="" coords="634,306,610,344,607,339,629,308"/>
+<area shape="poly" id="edge12_Node000010_Node000002" title=" " alt="" coords="727,137,740,172,750,213,750,255,745,276,736,295,722,312,704,326,665,344,664,339,702,321,718,308,731,293,740,274,745,255,745,214,735,174,724,142"/>
+<area shape="poly" id="edge13_Node000010_Node000008" title=" " alt="" coords="688,135,645,175,642,171,684,138"/>
+</map>

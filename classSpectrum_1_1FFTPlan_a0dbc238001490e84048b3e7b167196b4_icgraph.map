@@ -1,0 +1,6 @@
+<map id="Spectrum::FFTPlan::execute_inplace" name="Spectrum::FFTPlan::execute_inplace">
+<area shape="rect" id="Node000001" title="In&#45;place transform of size() elements." alt="" coords="204,29,354,74"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="309,13,299,10,279,8,260,10,249,15,245,21,245,30,241,27,239,19,246,10,259,5,279,3,300,5,314,14"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1FFTPlan.html#a224fba622da3e6ca357aa436bb5cab4b" title="Move assignment. The source is left in the empty state (see the class note)." alt="" coords="5,29,156,74"/>
+<area shape="poly" id="edge2_Node000001_Node000002" title=" " alt="" coords="186,52,156,54,156,49,191,51"/>
+</map>

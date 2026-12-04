@@ -1,0 +1,9 @@
+<map id="Spectrum::FilterPlan::execute" name="Spectrum::FilterPlan::execute">
+<area shape="rect" id="Node000001" title="Filters one record, reusing the caller&#39;s workspace for every buffer." alt="" coords="406,40,558,85"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1FilterPlan.html#a555305b70b6cac4373c74af1d0e17f97" title="Filters one record, allocating the workspace internally." alt="" coords="206,5,358,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="388,47,358,44,358,38,393,46"/>
+<area shape="rect" id="Node000003" href="$classSpectrum_1_1FilterPlan.html#add35ea863c7fcf35ea077509819277a8" title="Filters count consecutive records with one workspace." alt="" coords="206,75,358,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="393,78,359,86,358,81,388,79"/>
+<area shape="rect" id="Node000004" href="$classSpectrum_1_1FilterPlan.html#a9b79a9d44fac8353e9ae799dcbd8261d" title="Filters count consecutive records on several threads." alt="" coords="5,75,158,119"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="187,97,158,100,158,94,193,97"/>
+</map>

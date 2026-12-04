@@ -1,0 +1,15 @@
+<map id="Spectrum::RealFFTPlan::execute_inverse" name="Spectrum::RealFFTPlan::execute_inverse">
+<area shape="rect" id="Node000001" title="Inverse transform with a reusable workspace (grown if too small)." alt="" coords="5,168,177,213"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1Workspace.html#a7a5d7b9555e414d912d5069f339f7201" title="Number of complex scratch elements." alt="" coords="229,5,392,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="109,166,158,114,189,86,223,60,234,56,230,59,226,65,193,90,161,118,113,169"/>
+<area shape="rect" id="Node000003" href="$classSpectrum_1_1Workspace.html#a626b083115724086df0606c9f7d718b6" title="Pointer to the complex scratch; valid until the next resize()." alt="" coords="229,75,392,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="142,165,224,129,241,124,236,127,226,134,144,170"/>
+<area shape="rect" id="Node000004" href="$classSpectrum_1_1RealFFTPlan.html#a7a47b79cdab181f54c1e3ef10cfdf42c" title="Inverse complex&#45;to&#45;real transform." alt="" coords="225,168,396,213"/>
+<area shape="poly" id="edge3_Node000001_Node000004" title=" " alt="" coords="176,188,211,189,207,191,177,193"/>
+<area shape="rect" id="Node000005" href="$classSpectrum_1_1RealFFTPlan.html#a8c06b18a002a0402b65f9d424cdbfdbe" title="Scratch elements needed by the workspace overloads." alt="" coords="444,199,615,243"/>
+<area shape="poly" id="edge7_Node000001_Node000005" title=" " alt="" coords="166,211,225,222,330,229,431,229,426,230,330,234,224,228,166,216"/>
+<area shape="rect" id="Node000006" href="$classSpectrum_1_1Workspace.html#af49ee2531b45724da5cee411c8193ea6" title="Changes the complex scratch capacity, preserving no contents." alt="" coords="229,288,392,333"/>
+<area shape="poly" id="edge6_Node000001_Node000006" title=" " alt="" coords="130,211,226,267,250,281,244,280,223,271,128,216"/>
+<area shape="poly" id="edge4_Node000004_Node000004" title=" " alt="" coords="268,166,267,158,274,149,289,143,310,141,334,144,350,153,344,153,333,149,310,147,290,149,277,153,272,159,273,169"/>
+<area shape="poly" id="edge5_Node000004_Node000005" title=" " alt="" coords="396,200,431,207,426,207,396,205"/>
+</map>

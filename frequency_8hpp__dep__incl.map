@@ -1,0 +1,15 @@
+<map id="include/fft/frequency.hpp" name="include/fft/frequency.hpp">
+<area shape="rect" id="Node000001" title="Frequency axes of the DFT bins, from the number of samples and either the sampling rate or the durati..." alt="" coords="510,5,691,33"/>
+<area shape="rect" id="Node000002" href="$fft_8hpp_source.html" title=" " alt="" coords="534,81,666,109"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="602,47,602,82,598,79,599,51"/>
+<area shape="rect" id="Node000003" href="$advanced__example_8cpp_source.html" title=" " alt="" coords="5,157,249,184"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="519,111,213,159,212,153,518,106"/>
+<area shape="rect" id="Node000004" href="$core__example_8cpp_source.html" title=" " alt="" coords="272,157,480,184"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="548,114,417,159,416,154,543,114"/>
+<area shape="rect" id="Node000005" href="$filter__edges_8cpp_source.html" title=" " alt="" coords="504,157,696,184"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="602,123,602,158,598,154,598,126"/>
+<area shape="rect" id="Node000006" href="$image__clean_8cpp_source.html" title=" " alt="" coords="721,157,920,184"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="654,111,784,156,778,156,654,117"/>
+<area shape="rect" id="Node000007" href="$stream__filter_8cpp_source.html" title=" " alt="" coords="944,157,1142,184"/>
+<area shape="poly" id="edge6_Node000002_Node000007" title=" " alt="" coords="682,107,966,156,961,156,682,112"/>
+</map>

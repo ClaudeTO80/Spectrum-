@@ -1,0 +1,5 @@
+<map id="Spectrum::FFTPlanND::workspace_size" name="Spectrum::FFTPlanND::workspace_size">
+<area shape="rect" id="Node000001" title="Scratch elements that the workspace overloads need." alt="" coords="216,5,378,50"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1FFTPlanND.html#a33537a61e38fe9c7ae70ba803ebfe786" title="In&#45;place transform with a reusable workspace (grown if too small)." alt="" coords="5,5,168,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="198,28,168,30,168,25,203,27"/>
+</map>

@@ -1,0 +1,8 @@
+<map id="Spectrum::detail::AxisTransforms::apply" name="Spectrum::detail::AxisTransforms::apply">
+<area shape="rect" id="Node000001" title="Transforms the first plans.size() axes of a grid, in place and unnormalized." alt="" coords="5,64,242,109"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1FFTPlan.html#ac71115e726a807e8a9735513caa1962c" title="Executes the transform on size() complex elements." alt="" coords="333,29,483,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="242,69,320,62,315,63,243,75"/>
+<area shape="rect" id="Node000003" href="$classSpectrum_1_1detail_1_1AxisTransforms.html#afe64d822bd7440ce010147eb346248d7" title="Scratch elements apply() needs: two line blocks plus the largest per&#45;axis scratch." alt="" coords="290,99,526,143"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="242,98,277,105,272,105,242,103"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="354,27,352,19,362,10,380,5,408,3,438,5,458,14,453,14,437,10,408,8,381,10,364,15,358,21,359,30"/>
+</map>

@@ -1,0 +1,9 @@
+<map id="Spectrum::InvalidSizeException" name="Spectrum::InvalidSizeException">
+<area shape="rect" id="Node000001" title="A length or extent is invalid, for example zero." alt="" coords="5,232,232,260"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1FFTException.html" title="Base class of all exceptions thrown by the library." alt="" coords="29,157,208,184"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="120,198,121,233,116,231,117,202"/>
+<area shape="rect" id="Node000003" title=" " alt="" coords="49,81,188,109"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="120,122,121,157,116,155,117,127"/>
+<area shape="rect" id="Node000004" title=" " alt="" coords="62,5,175,33"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="119,46,121,81,116,80,118,51"/>
+</map>

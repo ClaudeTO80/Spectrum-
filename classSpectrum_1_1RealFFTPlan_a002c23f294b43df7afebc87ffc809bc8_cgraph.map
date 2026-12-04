@@ -1,0 +1,6 @@
+<map id="Spectrum::RealFFTPlan::execute_forward" name="Spectrum::RealFFTPlan::execute_forward">
+<area shape="rect" id="Node000001" title="Forward real&#45;to&#45;complex transform." alt="" coords="5,29,177,74"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="49,28,48,19,55,10,69,5,91,3,115,5,130,14,125,14,113,10,91,8,71,10,58,15,53,21,54,29"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1RealFFTPlan.html#a8c06b18a002a0402b65f9d424cdbfdbe" title="Scratch elements needed by the workspace overloads." alt="" coords="225,29,396,74"/>
+<area shape="poly" id="edge2_Node000001_Node000002" title=" " alt="" coords="177,49,212,51,206,52,177,54"/>
+</map>

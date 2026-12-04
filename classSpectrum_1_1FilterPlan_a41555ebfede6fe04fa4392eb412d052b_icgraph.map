@@ -1,0 +1,7 @@
+<map id="Spectrum::FilterPlan::make_workspace" name="Spectrum::FilterPlan::make_workspace">
+<area shape="rect" id="Node000001" title="Creates a workspace with every buffer execute() needs for this plan." alt="" coords="206,40,358,85"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1FilterPlan.html#a555305b70b6cac4373c74af1d0e17f97" title="Filters one record, allocating the workspace internally." alt="" coords="5,5,158,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="188,47,158,43,158,38,193,46"/>
+<area shape="rect" id="Node000003" href="$classSpectrum_1_1FilterPlan.html#a9b79a9d44fac8353e9ae799dcbd8261d" title="Filters count consecutive records on several threads." alt="" coords="5,75,158,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="188,79,158,86,157,81,193,78"/>
+</map>

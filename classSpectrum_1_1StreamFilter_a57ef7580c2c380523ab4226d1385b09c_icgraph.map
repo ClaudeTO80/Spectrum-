@@ -1,0 +1,5 @@
+<map id="Spectrum::StreamFilter::flush" name="Spectrum::StreamFilter::flush">
+<area shape="rect" id="Node000001" title="Ends the stream: returns the remaining output so that the whole stream yields exactly N + taps &#45; 1 sa..." alt="" coords="225,5,396,50"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1StreamFilter.html#ae02bf65ee6732932376629dd9eb19f92" title="Zero&#45;phase filtering of a whole finite record, aligned with the input." alt="" coords="5,5,177,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="207,28,177,30,177,25,212,27"/>
+</map>

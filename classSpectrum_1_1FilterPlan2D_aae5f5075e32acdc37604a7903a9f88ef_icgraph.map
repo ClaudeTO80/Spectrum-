@@ -1,0 +1,15 @@
+<map id="Spectrum::FilterPlan2D::workspace_size" name="Spectrum::FilterPlan2D::workspace_size">
+<area shape="rect" id="Node000001" title="Scratch elements needed by the workspace overload of execute()." alt="" coords="660,71,831,115"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1FilterPlan2D.html#ad30e02254daf4d2b0ca0d2df3be6a526" title="Filters one plane, reusing the caller&#39;s workspace for the transform." alt="" coords="442,36,612,81"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="642,77,613,75,613,69,648,77"/>
+<area shape="rect" id="Node000006" href="$classSpectrum_1_1FilterPlan2D.html#ac5ce0405a9d363b95ba13c3939572b4f" title="Creates a workspace with every buffer execute() needs for this plan." alt="" coords="442,105,612,150"/>
+<area shape="poly" id="edge5_Node000001_Node000006" title=" " alt="" coords="648,109,613,117,613,111,642,109"/>
+<area shape="rect" id="Node000003" href="$classSpectrum_1_1FilterPlan2D.html#ade9cf72de097fb713c4f343c48f4d4bb" title="Filters one plane, allocating the workspace internally." alt="" coords="224,75,394,119"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="429,76,395,84,394,79,424,77"/>
+<area shape="rect" id="Node000004" href="$classSpectrum_1_1FilterPlan2D.html#a1b2406b43bcd99a647d414833751087b" title="Filters count consecutive planes with one workspace." alt="" coords="224,5,394,50"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="424,44,395,42,395,37,429,44"/>
+<area shape="rect" id="Node000005" href="$classSpectrum_1_1FilterPlan2D.html#a507d083f148736f23d513f71979880c6" title="Filters count consecutive planes on several threads." alt="" coords="5,71,176,115"/>
+<area shape="poly" id="edge4_Node000004_Node000005" title=" " alt="" coords="215,56,168,73,167,68,220,54"/>
+<area shape="poly" id="edge6_Node000006_Node000003" title=" " alt="" coords="424,114,395,112,395,106,429,114"/>
+<area shape="poly" id="edge7_Node000006_Node000005" title=" " alt="" coords="424,137,328,142,223,134,156,119,157,113,224,129,328,136,429,137"/>
+</map>

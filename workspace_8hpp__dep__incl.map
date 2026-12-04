@@ -1,0 +1,59 @@
+<map id="include/fft/workspace.hpp" name="include/fft/workspace.hpp">
+<area shape="rect" id="Node000001" title="Caller&#45;owned scratch memory for plan execution." alt="" coords="301,5,489,33"/>
+<area shape="rect" id="Node000002" href="$fft_8hpp_source.html" title=" " alt="" coords="534,418,666,445"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="313,39,257,60,202,90,179,110,161,132,149,157,144,186,144,264,146,286,152,303,162,317,174,328,207,347,248,367,321,396,397,414,471,424,536,430,531,431,470,429,396,420,319,401,246,372,205,352,171,333,157,321,147,306,141,287,139,265,139,186,144,156,156,129,175,106,199,86,255,55,317,36"/>
+<area shape="rect" id="Node000008" href="$fft__plan_8hpp_source.html" title=" " alt="" coords="1067,90,1235,117"/>
+<area shape="poly" id="edge7_Node000001_Node000008" title=" " alt="" coords="504,30,1069,91,1065,95,505,35"/>
+<area shape="rect" id="Node000010" href="$filter_8hpp.html" title="Frequency&#45;domain filtering of real signals and real 2D planes (for example grayscale images): forward..." alt="" coords="331,249,478,277"/>
+<area shape="poly" id="edge21_Node000001_Node000010" title=" " alt="" coords="351,43,332,60,316,82,311,103,316,125,332,162,353,196,394,249,389,249,348,199,327,165,311,126,306,103,311,80,329,57,354,39"/>
+<area shape="rect" id="Node000011" href="$stream__filter_8hpp.html" title="Block&#45;wise (streaming) filtering of a real signal with a causal FIR filter applied by overlap&#45;add." alt="" coords="283,325,419,370"/>
+<area shape="poly" id="edge38_Node000001_Node000011" title=" " alt="" coords="345,42,324,60,305,82,295,105,289,142,292,197,311,276,322,301,336,325,331,324,317,304,306,278,287,198,284,142,290,104,301,80,320,56,349,38"/>
+<area shape="rect" id="Node000017" href="$nd__plan_8hpp.html" title="Plan for multidimensional complex transforms of rank 1, 2 and 3 (and others)." alt="" coords="721,90,890,117"/>
+<area shape="poly" id="edge22_Node000001_Node000017" title=" " alt="" coords="476,34,742,88,737,90,476,39"/>
+<area shape="rect" id="Node000018" href="$real__nd__plan_8hpp.html" title="Plan for real&#45;to&#45;complex and complex&#45;to&#45;real transforms of grids of rank Rank." alt="" coords="326,81,464,126"/>
+<area shape="poly" id="edge26_Node000001_Node000018" title=" " alt="" coords="396,46,398,81,392,79,394,51"/>
+<area shape="rect" id="Node000019" href="$real__plan_8hpp.html" title="Plan for transforms of real&#45;valued sequences (real&#45;to&#45;complex and back)." alt="" coords="488,90,667,117"/>
+<area shape="poly" id="edge31_Node000001_Node000019" title=" " alt="" coords="438,37,551,88,546,90,438,42"/>
+<area shape="rect" id="Node000003" href="$advanced__example_8cpp_source.html" title=" " alt="" coords="5,493,249,521"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="519,448,213,495,212,490,518,443"/>
+<area shape="rect" id="Node000004" href="$core__example_8cpp_source.html" title=" " alt="" coords="272,493,480,521"/>
+<area shape="poly" id="edge3_Node000002_Node000004" title=" " alt="" coords="548,450,417,495,416,490,543,451"/>
+<area shape="rect" id="Node000005" href="$filter__edges_8cpp_source.html" title=" " alt="" coords="504,493,696,521"/>
+<area shape="poly" id="edge4_Node000002_Node000005" title=" " alt="" coords="602,459,602,495,598,491,598,463"/>
+<area shape="rect" id="Node000006" href="$image__clean_8cpp_source.html" title=" " alt="" coords="721,493,920,521"/>
+<area shape="poly" id="edge5_Node000002_Node000006" title=" " alt="" coords="654,448,784,493,778,493,654,453"/>
+<area shape="rect" id="Node000007" href="$stream__filter_8cpp_source.html" title=" " alt="" coords="944,493,1142,521"/>
+<area shape="poly" id="edge6_Node000002_Node000007" title=" " alt="" coords="682,444,966,493,961,493,682,449"/>
+<area shape="poly" id="edge8_Node000008_Node000002" title=" " alt="" coords="1250,106,1317,115,1377,132,1399,145,1412,160,1416,180,1407,203,1386,226,1357,248,1322,269,1280,288,1182,323,1072,353,957,378,846,398,667,425,667,420,845,393,956,373,1070,348,1180,318,1278,283,1319,264,1355,244,1382,222,1402,200,1411,179,1408,163,1395,149,1375,137,1316,120,1250,112"/>
+<area shape="rect" id="Node000009" href="$simple_8hpp.html" title="Basic API: one&#45;call forward and inverse transforms." alt="" coords="635,174,798,201"/>
+<area shape="poly" id="edge9_Node000008_Node000009" title=" " alt="" coords="1064,121,787,176,786,170,1069,120"/>
+<area shape="rect" id="Node000012" href="$fft__plan_8cpp_source.html" title=" " alt="" coords="1248,174,1368,201"/>
+<area shape="poly" id="edge15_Node000008_Node000012" title=" " alt="" coords="1190,122,1286,173,1280,173,1189,127"/>
+<area shape="rect" id="Node000013" href="$nd__internal_8hpp.html" title="Per&#45;axis transforms of a row&#45;major grid, shared by FFTPlanND and RealFFTPlanND. Not part of the publi..." alt="" coords="1078,174,1224,201"/>
+<area shape="poly" id="edge16_Node000008_Node000013" title=" " alt="" coords="1153,131,1153,175,1149,172,1149,135"/>
+<area shape="rect" id="Node000014" href="$nd__plan_8cpp.html" title="Implementation of FFTPlanND: separable transforms, one axis at a time." alt="" coords="1090,249,1212,277"/>
+<area shape="poly" id="edge19_Node000008_Node000014" title=" " alt="" coords="1250,111,1311,122,1361,139,1380,151,1391,166,1392,183,1382,203,1355,222,1312,237,1213,257,1212,251,1311,232,1353,217,1378,200,1387,182,1386,168,1376,155,1359,144,1309,127,1251,116"/>
+<area shape="rect" id="Node000016" href="$real__plan_8cpp.html" title="Implementation of RealFFTPlan: packed even&#45;length and direct odd&#45;length real&#45;to&#45;complex and complex&#45;t..." alt="" coords="923,174,1054,201"/>
+<area shape="poly" id="edge20_Node000008_Node000016" title=" " alt="" coords="1114,123,1015,176,1013,171,1109,126"/>
+<area shape="poly" id="edge10_Node000009_Node000002" title=" " alt="" coords="725,214,732,249,735,289,730,332,715,371,701,388,685,401,648,420,647,415,682,397,698,384,710,368,725,330,729,289,727,250,722,219"/>
+<area shape="poly" id="edge11_Node000009_Node000010" title=" " alt="" coords="643,207,461,251,460,246,648,204"/>
+<area shape="poly" id="edge12_Node000010_Node000002" title=" " alt="" coords="432,285,588,417,582,418,430,290"/>
+<area shape="poly" id="edge13_Node000010_Node000011" title=" " alt="" coords="389,289,367,326,363,322,385,292"/>
+<area shape="poly" id="edge14_Node000011_Node000002" title=" " alt="" coords="432,372,563,417,558,417,431,378"/>
+<area shape="poly" id="edge17_Node000013_Node000014" title=" " alt="" coords="1153,215,1153,250,1149,247,1149,219"/>
+<area shape="rect" id="Node000015" href="$real__nd__plan_8cpp.html" title="Implementation of RealFFTPlanND." alt="" coords="502,249,656,277"/>
+<area shape="poly" id="edge18_Node000013_Node000015" title=" " alt="" coords="1060,203,657,255,656,250,1065,201"/>
+<area shape="poly" id="edge23_Node000017_Node000002" title=" " alt="" coords="809,130,812,174,812,234,802,283,780,326,741,372,722,388,700,401,655,420,654,415,697,396,719,383,737,368,776,323,797,281,806,234,807,174,806,135"/>
+<area shape="poly" id="edge24_Node000017_Node000009" title=" " alt="" coords="783,126,732,176,729,171,778,129"/>
+<area shape="poly" id="edge25_Node000017_Node000014" title=" " alt="" coords="826,126,864,164,912,199,956,219,1003,234,1092,255,1087,255,1002,239,955,224,910,204,861,168,825,131"/>
+<area shape="poly" id="edge27_Node000018_Node000002" title=" " alt="" coords="357,139,315,187,293,216,274,247,260,279,254,310,258,340,273,368,290,381,315,392,383,409,461,419,536,427,531,428,460,425,382,414,313,397,287,386,269,371,253,342,249,310,255,277,269,245,289,213,311,184,361,135"/>
+<area shape="poly" id="edge29_Node000018_Node000009" title=" " alt="" coords="479,124,666,172,661,174,479,129"/>
+<area shape="poly" id="edge28_Node000018_Node000010" title=" " alt="" coords="399,139,406,250,401,248,396,143"/>
+<area shape="poly" id="edge30_Node000018_Node000015" title=" " alt="" coords="432,133,566,248,561,249,431,138"/>
+<area shape="poly" id="edge32_Node000019_Node000002" title=" " alt="" coords="588,129,605,164,625,200,637,213,649,222,661,232,671,248,677,273,676,298,671,323,661,347,637,389,613,420,610,415,633,386,657,345,666,321,671,298,671,274,666,250,657,235,646,226,634,217,621,203,600,167,587,134"/>
+<area shape="poly" id="edge34_Node000019_Node000009" title=" " alt="" coords="613,123,697,173,691,173,613,128"/>
+<area shape="poly" id="edge33_Node000019_Node000010" title=" " alt="" coords="554,126,420,251,417,247,550,129"/>
+<area shape="poly" id="edge35_Node000019_Node000011" title=" " alt="" coords="506,124,459,143,407,169,359,205,338,227,321,250,316,269,319,288,337,325,331,324,314,289,311,268,317,248,334,223,355,201,404,165,457,138,510,121"/>
+<area shape="poly" id="edge36_Node000019_Node000015" title=" " alt="" coords="580,131,581,250,576,248,576,135"/>
+<area shape="poly" id="edge37_Node000019_Node000016" title=" " alt="" coords="658,118,925,172,920,174,659,123"/>
+</map>

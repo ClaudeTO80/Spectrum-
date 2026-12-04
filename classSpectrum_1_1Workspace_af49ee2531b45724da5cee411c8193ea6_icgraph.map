@@ -1,0 +1,33 @@
+<map id="Spectrum::Workspace::resize" name="Spectrum::Workspace::resize">
+<area shape="rect" id="Node000001" title="Changes the complex scratch capacity, preserving no contents." alt="" coords="681,283,844,327"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1FFTPlan.html#ae09887d4514eb0852d0813aa22150049" title="Executes the transform using caller&#45;owned scratch memory." alt="" coords="462,5,613,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="748,267,732,222,708,167,674,112,632,64,613,51,613,46,635,60,679,109,712,165,737,220,753,268"/>
+<area shape="rect" id="Node000003" href="$classSpectrum_1_1FilterPlan2D.html#ad30e02254daf4d2b0ca0d2df3be6a526" title="Filters one plane, reusing the caller&#39;s workspace for the transform." alt="" coords="452,75,623,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="741,269,697,201,666,165,632,134,614,123,614,117,635,130,670,162,701,198,746,270"/>
+<area shape="rect" id="Node000007" href="$classSpectrum_1_1FilterPlan.html#a28a9958b9e309f14f6059d044226e3e6" title="Filters one record, reusing the caller&#39;s workspace for every buffer." alt="" coords="462,144,614,189"/>
+<area shape="poly" id="edge6_Node000001_Node000007" title=" " alt="" coords="724,272,682,237,632,203,609,192,609,187,635,199,685,233,729,272"/>
+<area shape="rect" id="Node000011" href="$classSpectrum_1_1RealFFTPlan.html#a00c55e69577e7017dcc7e263f884c118" title="Forward transform with a reusable workspace (grown if too small)." alt="" coords="452,213,623,258"/>
+<area shape="poly" id="edge10_Node000001_Node000011" title=" " alt="" coords="671,278,613,261,613,256,676,277"/>
+<area shape="rect" id="Node000012" href="$classSpectrum_1_1RealFFTPlanND.html#ae58986ee2039c5b0a15d2ac22fa6b3bc" title="Forward transform with a reusable workspace (grown if too small)." alt="" coords="442,283,633,327"/>
+<area shape="poly" id="edge11_Node000001_Node000012" title=" " alt="" coords="663,306,634,308,633,302,668,304"/>
+<area shape="rect" id="Node000013" href="$classSpectrum_1_1FFTPlan.html#a4d414557a385c08b8d425952777faa51" title="In&#45;place transform using caller&#45;owned scratch memory." alt="" coords="462,352,613,397"/>
+<area shape="poly" id="edge12_Node000001_Node000013" title=" " alt="" coords="671,333,614,354,612,349,676,331"/>
+<area shape="rect" id="Node000014" href="$classSpectrum_1_1FFTPlanND.html#a33537a61e38fe9c7ae70ba803ebfe786" title="In&#45;place transform with a reusable workspace (grown if too small)." alt="" coords="456,421,619,466"/>
+<area shape="poly" id="edge13_Node000001_Node000014" title=" " alt="" coords="729,337,685,377,635,411,610,423,608,418,632,407,682,373,724,340"/>
+<area shape="rect" id="Node000015" href="$classSpectrum_1_1RealFFTPlan.html#a10f89185405c90a5ba35b23a72fa81dd" title="Inverse transform with a reusable workspace (grown if too small)." alt="" coords="452,491,623,535"/>
+<area shape="poly" id="edge14_Node000001_Node000015" title=" " alt="" coords="745,339,701,412,670,448,635,480,615,493,613,488,632,476,666,445,697,409,741,342"/>
+<area shape="rect" id="Node000016" href="$classSpectrum_1_1RealFFTPlanND.html#a1c4fbbd4b9b253e25f38f268a76d5681" title="Inverse transform with a reusable workspace (grown if too small)." alt="" coords="442,560,633,605"/>
+<area shape="poly" id="edge15_Node000001_Node000016" title=" " alt="" coords="753,341,737,390,712,445,679,501,635,550,617,562,615,557,632,546,674,498,708,443,732,388,749,344"/>
+<area shape="rect" id="Node000004" href="$classSpectrum_1_1FilterPlan2D.html#ade9cf72de097fb713c4f343c48f4d4bb" title="Filters one plane, allocating the workspace internally." alt="" coords="224,5,394,50"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="445,71,386,53,384,48,449,69"/>
+<area shape="rect" id="Node000005" href="$classSpectrum_1_1FilterPlan2D.html#a1b2406b43bcd99a647d414833751087b" title="Filters count consecutive planes with one workspace." alt="" coords="224,75,394,119"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="435,98,396,99,393,95,439,96"/>
+<area shape="rect" id="Node000006" href="$classSpectrum_1_1FilterPlan2D.html#a507d083f148736f23d513f71979880c6" title="Filters count consecutive planes on several threads." alt="" coords="5,75,176,119"/>
+<area shape="poly" id="edge5_Node000005_Node000006" title=" " alt="" coords="206,99,178,99,175,95,211,95"/>
+<area shape="rect" id="Node000008" href="$classSpectrum_1_1FilterPlan.html#a555305b70b6cac4373c74af1d0e17f97" title="Filters one record, allocating the workspace internally." alt="" coords="233,144,385,189"/>
+<area shape="poly" id="edge7_Node000007_Node000008" title=" " alt="" coords="444,168,386,169,385,164,448,165"/>
+<area shape="rect" id="Node000009" href="$classSpectrum_1_1FilterPlan.html#add35ea863c7fcf35ea077509819277a8" title="Filters count consecutive records with one workspace." alt="" coords="233,213,385,258"/>
+<area shape="poly" id="edge8_Node000007_Node000009" title=" " alt="" coords="445,195,386,215,384,210,449,192"/>
+<area shape="rect" id="Node000010" href="$classSpectrum_1_1FilterPlan.html#a9b79a9d44fac8353e9ae799dcbd8261d" title="Filters count consecutive records on several threads." alt="" coords="14,213,167,258"/>
+<area shape="poly" id="edge9_Node000009_Node000010" title=" " alt="" coords="215,237,168,238,166,233,219,234"/>
+</map>

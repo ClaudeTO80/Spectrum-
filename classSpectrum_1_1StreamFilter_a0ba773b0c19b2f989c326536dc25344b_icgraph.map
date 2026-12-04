@@ -1,0 +1,8 @@
+<map id="Spectrum::StreamFilter::reset" name="Spectrum::StreamFilter::reset">
+<area shape="rect" id="Node000001" title="Discards the state (pending input and overlap) and starts a new stream." alt="" coords="444,5,615,50"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1StreamFilter.html#ae02bf65ee6732932376629dd9eb19f92" title="Zero&#45;phase filtering of a whole finite record, aligned with the input." alt="" coords="5,5,177,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="426,23,396,25,225,25,177,26,177,21,225,20,396,20,431,23"/>
+<area shape="rect" id="Node000003" href="$classSpectrum_1_1StreamFilter.html#a57ef7580c2c380523ab4226d1385b09c" title="Ends the stream: returns the remaining output so that the whole stream yields exactly N + taps &#45; 1 sa..." alt="" coords="225,35,396,79"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="431,41,397,48,396,43,426,41"/>
+<area shape="poly" id="edge3_Node000003_Node000002" title=" " alt="" coords="207,44,177,42,177,36,212,43"/>
+</map>

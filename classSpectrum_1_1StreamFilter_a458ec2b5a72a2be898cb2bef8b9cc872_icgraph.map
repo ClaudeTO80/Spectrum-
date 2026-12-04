@@ -1,0 +1,5 @@
+<map id="Spectrum::StreamFilter::window" name="Spectrum::StreamFilter::window">
+<area shape="rect" id="Node000001" title="The window used for the coefficients." alt="" coords="225,5,396,50"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1StreamFilter.html#a841eb21bbb3e065e134b46d3958da20f" title="Designs the filter and prepares the block transform." alt="" coords="5,5,177,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="207,28,177,30,177,25,212,27"/>
+</map>

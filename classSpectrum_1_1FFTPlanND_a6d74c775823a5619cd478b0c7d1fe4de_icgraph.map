@@ -1,0 +1,14 @@
+<map id="Spectrum::FFTPlanND::execute_inplace" name="Spectrum::FFTPlanND::execute_inplace">
+<area shape="rect" id="Node000001" title="In&#45;place transform of size() elements." alt="" coords="218,117,380,162"/>
+<area shape="poly" id="edge2_Node000001_Node000001" title=" " alt="" coords="332,102,320,98,299,96,279,98,267,103,262,109,263,118,258,116,257,107,264,98,278,93,299,91,322,93,337,102"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1FFTPlanND.html#ab14f047552a28442501bf6ed62dc381e" title="Out&#45;of&#45;place transform with a reusable workspace (grown if too small)." alt="" coords="6,5,169,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="248,110,168,65,145,53,145,48,171,60,253,108"/>
+<area shape="rect" id="Node000003" href="$simple_8hpp.html#a08de7eeca179c7fd0df540a96cc799b3" title="Forward 2D transform of a row&#45;major rows x cols grid." alt="" coords="5,74,170,102"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="201,117,147,105,147,100,205,115"/>
+<area shape="rect" id="Node000004" href="$simple_8hpp.html#a2fb5bd9a469f2ef9d5c348124af4226a" title="Forward 3D transform of a row&#45;major rows x cols x depth grid." alt="" coords="5,126,170,154"/>
+<area shape="poly" id="edge4_Node000001_Node000004" title=" " alt="" coords="200,141,171,142,169,137,205,139"/>
+<area shape="rect" id="Node000005" href="$simple_8hpp.html#ac4294e1b5042d6c4c0c29afc15191791" title="Inverse 2D transform, scaled by 1/(rows*cols)." alt="" coords="6,178,169,206"/>
+<area shape="poly" id="edge5_Node000001_Node000005" title=" " alt="" coords="201,164,148,180,146,175,205,162"/>
+<area shape="rect" id="Node000006" href="$simple_8hpp.html#a4907d77f2907022b61f75bdb89680da5" title="Inverse 3D transform, scaled by 1/(rows*cols*depth)." alt="" coords="6,230,169,258"/>
+<area shape="poly" id="edge6_Node000001_Node000006" title=" " alt="" coords="255,170,171,219,140,232,138,227,169,215,249,171"/>
+</map>

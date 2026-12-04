@@ -1,0 +1,28 @@
+<map id="Spectrum::FilterPlan2D::execute_batch" name="Spectrum::FilterPlan2D::execute_batch">
+<area shape="rect" id="Node000001" title="Filters count consecutive planes on several threads." alt="" coords="5,423,176,467"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1FilterPlan2D.html#a1b2406b43bcd99a647d414833751087b" title="Filters count consecutive planes with one workspace." alt="" coords="224,389,394,434"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="175,430,210,426,206,428,177,434"/>
+<area shape="rect" id="Node000013" href="$classSpectrum_1_1FilterPlan2D.html#ac5ce0405a9d363b95ba13c3939572b4f" title="Creates a workspace with every buffer execute() needs for this plan." alt="" coords="442,456,612,501"/>
+<area shape="poly" id="edge12_Node000001_Node000013" title=" " alt="" coords="176,449,428,468,425,473,176,454"/>
+<area shape="rect" id="Node000003" href="$classSpectrum_1_1FilterPlan2D.html#ad30e02254daf4d2b0ca0d2df3be6a526" title="Filters one plane, reusing the caller&#39;s workspace for the transform." alt="" coords="442,317,612,362"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="378,386,445,366,441,368,380,391"/>
+<area shape="rect" id="Node000004" href="$classSpectrum_1_1Workspace.html#a7a5d7b9555e414d912d5069f339f7201" title="Number of complex scratch elements." alt="" coords="664,5,827,50"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="531,315,545,265,570,197,607,125,631,91,658,60,662,61,666,57,662,64,635,94,612,127,575,199,550,266,536,319"/>
+<area shape="rect" id="Node000005" href="$classSpectrum_1_1Workspace.html#af3cfd2dfb721686053d40354f41aee01" title="Number of elements in the real buffer." alt="" coords="664,75,827,119"/>
+<area shape="poly" id="edge4_Node000003_Node000005" title=" " alt="" coords="535,315,553,276,580,227,615,175,659,130,663,130,667,126,662,134,619,179,584,230,558,279,539,318"/>
+<area shape="rect" id="Node000006" href="$classSpectrum_1_1Workspace.html#a4e50a223f15de800336952dd3a9691e1" title="Pointer to the real buffer; valid until the next resize_real()." alt="" coords="664,144,827,189"/>
+<area shape="poly" id="edge5_Node000003_Node000006" title=" " alt="" coords="544,315,592,258,624,227,659,199,665,198,670,195,662,203,627,231,595,262,547,319"/>
+<area shape="rect" id="Node000007" href="$classSpectrum_1_1Workspace.html#af49ee2531b45724da5cee411c8193ea6" title="Changes the complex scratch capacity, preserving no contents." alt="" coords="664,213,827,258"/>
+<area shape="poly" id="edge6_Node000003_Node000007" title=" " alt="" coords="568,314,659,268,675,263,670,266,661,273,571,319"/>
+<area shape="rect" id="Node000008" href="$classSpectrum_1_1Workspace.html#a0d3a9fd2edd5e57c0e01c7ff7899ed2a" title="Changes the real buffer capacity, preserving no contents." alt="" coords="664,283,827,327"/>
+<area shape="poly" id="edge7_Node000003_Node000008" title=" " alt="" coords="612,324,651,320,646,321,613,329"/>
+<area shape="rect" id="Node000009" href="$classSpectrum_1_1Workspace.html#a7b1099d43278b8ee88848a2dcb8ca9aa" title="Changes the spectrum buffer capacity, preserving no contents." alt="" coords="664,352,827,397"/>
+<area shape="poly" id="edge8_Node000003_Node000009" title=" " alt="" coords="612,351,651,359,646,359,613,356"/>
+<area shape="rect" id="Node000010" href="$classSpectrum_1_1Workspace.html#aba86f999e0b5de2a63831b710fb4d37c" title="Number of complex elements in the spectrum buffer." alt="" coords="664,421,827,466"/>
+<area shape="poly" id="edge9_Node000003_Node000010" title=" " alt="" coords="570,360,661,407,676,415,670,415,659,411,569,365"/>
+<area shape="rect" id="Node000011" href="$classSpectrum_1_1Workspace.html#ae7c865a313e91e47dfebd7b903502574" title="Pointer to the spectrum buffer; valid until the next resize_spectrum()." alt="" coords="664,491,827,535"/>
+<area shape="poly" id="edge10_Node000003_Node000011" title=" " alt="" coords="546,360,595,418,627,449,662,476,670,483,665,482,659,481,624,453,592,421,544,365"/>
+<area shape="rect" id="Node000012" href="$classSpectrum_1_1FilterPlan2D.html#aae5f5075e32acdc37604a7903a9f88ef" title="Scratch elements needed by the workspace overload of execute()." alt="" coords="660,560,831,605"/>
+<area shape="poly" id="edge11_Node000003_Node000012" title=" " alt="" coords="550,360,583,398,615,442,629,472,635,498,643,521,662,546,666,552,661,550,658,549,639,524,630,499,623,474,610,445,579,401,549,365"/>
+<area shape="poly" id="edge13_Node000013_Node000012" title=" " alt="" coords="570,499,661,545,676,554,670,553,659,550,569,504"/>
+</map>

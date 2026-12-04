@@ -1,0 +1,6 @@
+<map id="Spectrum::forward" name="Spectrum::forward">
+<area shape="rect" id="Node000001" title="Forward transform of a complex sequence." alt="" coords="5,38,147,66"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1FFTPlan.html#ac71115e726a807e8a9735513caa1962c" title="Executes the transform on size() complex elements." alt="" coords="195,29,345,74"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="147,49,182,51,176,52,147,54"/>
+<area shape="poly" id="edge2_Node000002_Node000002" title=" " alt="" coords="233,27,231,19,238,10,251,5,270,3,291,5,305,14,299,13,289,10,270,8,252,10,241,15,236,21,237,30"/>
+</map>

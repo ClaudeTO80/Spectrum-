@@ -1,0 +1,5 @@
+<map id="Spectrum::RealFFTPlan::execute_forward" name="Spectrum::RealFFTPlan::execute_forward">
+<area shape="rect" id="Node000001" title="Forward transform with scratch memory given as a raw buffer." alt="" coords="5,5,177,50"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1RealFFTPlan.html#a8c06b18a002a0402b65f9d424cdbfdbe" title="Scratch elements needed by the workspace overloads." alt="" coords="225,5,396,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="177,25,212,27,206,28,177,30"/>
+</map>

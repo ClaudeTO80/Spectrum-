@@ -1,0 +1,7 @@
+<map id="Spectrum::Shape::Shape" name="Spectrum::Shape::Shape">
+<area shape="rect" id="Node000001" title="Constructs a shape from its extents." alt="" coords="5,32,185,60"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1Shape.html#a1113716766632907a6363177f8d70353" title="All extents." alt="" coords="233,5,447,33"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="185,33,220,32,214,33,186,39"/>
+<area shape="rect" id="Node000003" href="$classSpectrum_1_1Shape.html#a763b65d2354a6efafcf2a51d84803e42" title="Extent along one axis." alt="" coords="249,57,430,85"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="185,52,237,60,231,60,185,58"/>
+</map>

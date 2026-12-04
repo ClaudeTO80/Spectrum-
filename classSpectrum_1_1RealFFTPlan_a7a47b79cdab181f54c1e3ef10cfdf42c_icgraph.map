@@ -1,0 +1,8 @@
+<map id="Spectrum::RealFFTPlan::execute_inverse" name="Spectrum::RealFFTPlan::execute_inverse">
+<area shape="rect" id="Node000001" title="Inverse complex&#45;to&#45;real transform." alt="" coords="225,36,396,81"/>
+<area shape="poly" id="edge1_Node000001_Node000001" title=" " alt="" coords="345,21,333,17,310,15,290,17,277,21,272,27,273,37,269,34,267,26,274,17,289,11,310,9,334,12,350,21"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1RealFFTPlan.html#a10f89185405c90a5ba35b23a72fa81dd" title="Inverse transform with a reusable workspace (grown if too small)." alt="" coords="5,5,177,50"/>
+<area shape="poly" id="edge2_Node000001_Node000002" title=" " alt="" coords="207,45,177,42,177,37,212,44"/>
+<area shape="rect" id="Node000003" href="$simple_8hpp.html#a1f05d2cb29314e859120a02132a1af67" title="Inverse transform back to a real sequence of length n, scaled by 1/n." alt="" coords="5,74,177,102"/>
+<area shape="poly" id="edge3_Node000001_Node000003" title=" " alt="" coords="207,72,178,79,177,74,212,71"/>
+</map>

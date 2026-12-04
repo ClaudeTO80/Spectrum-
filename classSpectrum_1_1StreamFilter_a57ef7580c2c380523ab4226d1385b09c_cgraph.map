@@ -1,0 +1,7 @@
+<map id="Spectrum::StreamFilter::flush" name="Spectrum::StreamFilter::flush">
+<area shape="rect" id="Node000001" title="Ends the stream: returns the remaining output so that the whole stream yields exactly N + taps &#45; 1 sa..." alt="" coords="5,5,177,50"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1StreamFilter.html#a0ba773b0c19b2f989c326536dc25344b" title="Discards the state (pending input and overlap) and starts a new stream." alt="" coords="225,5,396,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="177,25,212,27,206,28,177,30"/>
+<area shape="rect" id="Node000003" href="$classSpectrum_1_1StreamFilter.html#a53a3f9c220566d4fd0fae491d44683b0" title="Delay of the output with respect to an ideal zero&#45;phase filter: (taps &#45; 1) / 2." alt="" coords="444,5,615,50"/>
+<area shape="poly" id="edge2_Node000002_Node000003" title=" " alt="" coords="396,25,431,28,426,28,396,30"/>
+</map>

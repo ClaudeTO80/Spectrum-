@@ -1,0 +1,13 @@
+<map id="Spectrum::StreamFilter::filter_record" name="Spectrum::StreamFilter::filter_record">
+<area shape="rect" id="Node000001" title="Zero&#45;phase filtering of a whole finite record, aligned with the input." alt="" coords="5,71,177,115"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1StreamFilter.html#a53a3f9c220566d4fd0fae491d44683b0" title="Delay of the output with respect to an ideal zero&#45;phase filter: (taps &#45; 1) / 2." alt="" coords="663,11,835,55"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="126,68,171,44,224,25,279,14,336,7,450,3,557,7,650,18,645,18,557,12,450,8,337,13,280,20,225,30,173,49,129,72"/>
+<area shape="rect" id="Node000003" href="$classSpectrum_1_1StreamFilter.html#a57ef7580c2c380523ab4226d1385b09c" title="Ends the stream: returns the remaining output so that the whole stream yields exactly N + taps &#45; 1 sa..." alt="" coords="225,40,396,85"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="176,78,211,75,207,78,178,84"/>
+<area shape="rect" id="Node000004" href="$classSpectrum_1_1StreamFilter.html#a0ba773b0c19b2f989c326536dc25344b" title="Discards the state (pending input and overlap) and starts a new stream." alt="" coords="444,40,615,85"/>
+<area shape="poly" id="edge6_Node000001_Node000004" title=" " alt="" coords="177,98,282,101,396,94,442,88,437,89,396,100,282,106,177,103"/>
+<area shape="rect" id="Node000005" href="$classSpectrum_1_1StreamFilter.html#aa1ecc12c35e74899e4180793b05a0f9c" title="Feeds input samples and returns the output samples that are complete." alt="" coords="225,160,396,205"/>
+<area shape="poly" id="edge5_Node000001_Node000005" title=" " alt="" coords="148,113,242,153,237,155,147,118"/>
+<area shape="poly" id="edge3_Node000003_Node000004" title=" " alt="" coords="396,60,431,62,426,63,396,65"/>
+<area shape="poly" id="edge4_Node000004_Node000002" title=" " alt="" coords="615,48,650,46,645,47,616,53"/>
+</map>

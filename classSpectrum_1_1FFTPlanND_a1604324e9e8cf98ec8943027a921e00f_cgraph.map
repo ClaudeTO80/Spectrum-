@@ -1,0 +1,7 @@
+<map id="Spectrum::FFTPlanND::FFTPlanND" name="Spectrum::FFTPlanND::FFTPlanND">
+<area shape="rect" id="Node000001" title="Constructs a plan for a grid of the given shape." alt="" coords="5,40,168,85"/>
+<area shape="rect" id="Node000002" href="$classSpectrum_1_1FFTPlanND.html#acda6bb00cd9a91578d8db1391204a17a" title="Scaling convention, or Normalization::None if moved from." alt="" coords="216,5,378,50"/>
+<area shape="poly" id="edge1_Node000001_Node000002" title=" " alt="" coords="167,46,203,43,198,44,169,52"/>
+<area shape="rect" id="Node000003" href="$classSpectrum_1_1FFTPlanND.html#a50223d34dce2ccd3fdfbd60775f74d54" title="Shape of the transform." alt="" coords="216,75,378,119"/>
+<area shape="poly" id="edge2_Node000001_Node000003" title=" " alt="" coords="168,73,203,81,197,81,168,78"/>
+</map>
