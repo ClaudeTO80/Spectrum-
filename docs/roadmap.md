@@ -1,6 +1,6 @@
 # Roadmap
 
-Status as of 0.1.0.
+Status as of 1.0.0.
 
 1. Core and build infrastructure: **done**
 2. Direct DFT, radix-2 and radix-4 complex FFT: **done**

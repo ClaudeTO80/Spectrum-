@@ -8,7 +8,7 @@
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-green" alt="License: MIT"></a>
   <a href="https://en.cppreference.com/w/cpp/20"><img src="https://img.shields.io/badge/C%2B%2B-20-blue?logo=cplusplus" alt="C++20"></a>
   <a href="#status"><img src="https://img.shields.io/badge/status-early%20development-orange" alt="Status: early development"></a>
-  <a href="CMakeLists.txt"><img src="https://img.shields.io/badge/version-0.1.0-blue" alt="Version 0.1.0"></a>
+  <a href="CMakeLists.txt"><img src="https://img.shields.io/badge/version-1.0.0-blue" alt="Version 1.0.0"></a>
   <a href="https://github.com/ClaudeTO80/Spectrum-/actions/workflows/ci.yml"><img src="https://github.com/ClaudeTO80/Spectrum-/actions/workflows/ci.yml/badge.svg" alt="CI: tests passing"></a>
   <a href="https://codecov.io/gh/ClaudeTO80/Spectrum-"><img src="https://codecov.io/gh/ClaudeTO80/Spectrum-/graph/badge.svg" alt="Test coverage"></a>
 </p>
@@ -19,7 +19,7 @@ architecture prepared for 2D and 3D transforms.
 
 ## Status
 
-**Early development (0.1.0).**
+**Early development (1.0.0).**
 
 Implemented:
 

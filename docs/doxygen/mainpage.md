@@ -5,8 +5,7 @@ three dimensions, and for frequency-domain filtering of real signals and images.
 manual is generated from the source code by Doxygen. It is the reference for the public
 API, and it describes how the algorithms work and where their costs come from.
 
-Version documented: **1.0.0**. The library's CMake project and `FFT_VERSION_*` macros
-still report 0.1.0; see the \ref project-version "project version note" below.
+Version documented: **1.0.0**, the same as `FFT_VERSION_STRING` in `include/fft/version.hpp`.
 
 ## Where to start
 
@@ -65,14 +64,6 @@ brick-wall mask (transition width zero) gives sharp edges and therefore ringing.
 raised-cosine transition band of width \f$\Delta f\f$ replaces each step by a smooth edge.
 Both cases, the leakage of non-integer frequencies, and the seam created by the periodic
 assumption are explained in \subpage algorithms.
-
-## Project version {#project-version}
-
-The version printed in this manual, 1.0.0, is the one requested for the published
-documentation. The source tree still declares 0.1.0 in `CMakeLists.txt`
-(`project(FFT VERSION 0.1.0 ...)`) and in `include/fft/version.hpp`. The two must be
-aligned before the release tag is cut. Until then the library's own version and this
-manual's version differ.
 
 ## Building and testing
 
